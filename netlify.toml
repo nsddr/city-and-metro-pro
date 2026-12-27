@@ -1,0 +1,11 @@
+# 只发布构建产物：node scripts/build.mjs 会把公开游戏文件复制到 dist/。
+# 不要直接发布仓库根目录（会带上测试脚本、文档等开发文件）。
+[build]
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
