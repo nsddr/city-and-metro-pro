@@ -1,4 +1,4 @@
-name: Sync AtomGit and Deploy GitHub Pages
+name: Sync AtomGit and Publish GitHub Pages
 on:
   workflow_dispatch:
   push:
@@ -7,16 +7,11 @@ on:
     - cron: '17 2 * * *'
 permissions:
   contents: write
-  pages: write
-  id-token: write
 concurrency:
   group: pages-sync
   cancel-in-progress: true
 jobs:
   deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout GitHub repository
@@ -40,10 +35,16 @@ jobs:
           node-version: 22
       - name: Build browser-only game
         run: node scripts/build.mjs
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish gh-pages branch
+        run: |
+          cd dist
+          touch .nojekyll
+          git init -b gh-pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Deploy V1.5'
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
