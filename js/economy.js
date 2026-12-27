@@ -1632,7 +1632,7 @@
         if (!prev[i]) break;
         for (const ref of prev[i].refs || []) {
           const s = net.segments[ref.id]; if (!s) continue;
-          const key = M.trackKey(s);
+          const key = M.trackKey(s, net);
           if (!tracks.has(key)) { tracks.add(key); total += cost(s); }
         }
       }
@@ -1716,12 +1716,12 @@
       }
       case 'cross': {   // 跨越水面的轨道段数（共线只算一次）
         const seen = new Set(); let n = 0;
-        C.segs.forEach(function (cs) { if (cs.g.waterM >= (t.minM || 100)) { const k = M.trackKey(cs.seg); if (!seen.has(k)) { seen.add(k); n++; } } });
+        C.segs.forEach(function (cs) { if (cs.g.waterM >= (t.minM || 100)) { const k = M.trackKey(cs.seg, C.net); if (!seen.has(k)) { seen.add(k); n++; } } });
         return { ok: n >= t.target, value: n / t.target, text: (t.label || '跨水轨道') + ' ' + n + ' 段 / 目标 ' + t.target + ' 段' };
       }
       case 'typeKm': {   // 某种建设方式的线路长度（共线只算一次）
         const seen = new Set(), types = [].concat(t.seg); let km = 0;
-        C.segs.forEach(function (cs) { if (types.indexOf(cs.seg.type) >= 0) { const k = M.trackKey(cs.seg); if (!seen.has(k)) { seen.add(k); km += cs.g.lenM / 1000; } } });
+        C.segs.forEach(function (cs) { if (types.indexOf(cs.seg.type) >= 0) { const k = M.trackKey(cs.seg, C.net); if (!seen.has(k)) { seen.add(k); km += cs.g.lenM / 1000; } } });
         return { ok: km >= t.target, value: km / t.target, text: types.map(function (x) { return CFG.metro.typeName[x]; }).join('或') + '线路 ' + U.fmtNum(km, 1) + ' km / 目标 ' + t.target + ' km' };
       }
       case 'spacing': {   // 平均站距：anchors 所在的线路，或片区内的全部区段
@@ -1757,7 +1757,7 @@
       }
       case 'coTrack': {   // 共线运营（直通运转）的轨道长度
         const seen = new Set(); let km = 0;
-        C.segs.forEach(function (cs) { if (cs.coLines) { const k = M.trackKey(cs.seg); if (!seen.has(k)) { seen.add(k); km += cs.g.lenM / 1000; } } });
+        C.segs.forEach(function (cs) { if (cs.coLines) { const k = M.trackKey(cs.seg, C.net); if (!seen.has(k)) { seen.add(k); km += cs.g.lenM / 1000; } } });
         return { ok: km >= t.target, value: km / t.target, text: '共线直通的轨道 ' + U.fmtNum(km, 1) + ' km / 目标 ' + t.target + ' km' };
       }
       // ---- 运营结果 ----

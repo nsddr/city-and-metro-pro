@@ -547,7 +547,7 @@
     for (const seg of M.segsAt(net, st.id) || Object.values(net.segments)) {
       if (seg.a !== st.id && seg.b !== st.id) continue;
       if (seg.line === a || seg.line === b) {
-        const key = M.trackKey(seg);
+        const key = M.trackKey(seg, net);
         if (tracks.has(key) && tracks.get(key) !== seg.line) return '两线在本站共用区间，需要各自独立的轨道。';
         tracks.set(key, seg.line);
       } else if (M.platType(st, seg.line) === type && M.platSepM(st, a, seg.line) < 30 - 1e-6) {
@@ -786,10 +786,12 @@
   // ---------------- 共线运营（v2.1 玩家反馈） ----------------
   // 同两站之间、转弯点相同（含反向）且建设方式相同的不同线路区段是同一条物理轨道：只建一次、只收一次费用，
   // 两条线路的列车共用这段轨道（如上海 3、4 号线共线段）。键按车站编号从小到大的方向记录转弯点
-  M.trackKey = function (s) {
+  M.trackKey = function (s, net) {
     const fwd = M.idNum(s.a) <= M.idNum(s.b), pts = (s.pts || []).slice();
     if (!fwd) pts.reverse();
-    return (fwd ? s.a + '|' + s.b : s.b + '|' + s.a) + '|' + s.type + (s.curve === 'smooth' ? '|s' : s.curve === 'arc' ? '|a' : '') + '|' + pts.map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(';');
+    const line = net && net.lines && net.lines[s.line];
+    const sys = line ? M.sysId(line) : null;
+    return (fwd ? s.a + '|' + s.b : s.b + '|' + s.a) + '|' + s.type + (s.curve === 'smooth' ? '|s' : s.curve === 'arc' ? '|a' : '') + '|' + pts.map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(';') + (sys ? '|sys:' + sys : '');
   };
   // 建设凭证随车站和物理轨道保存。编号标识同一笔费用，复制到共线区段时只计一次。
   function mergeBuildPayments(list, overlap) {
@@ -822,7 +824,7 @@
     }
     const shared = new Map();
     for (const seg of Object.values(net.segments)) {
-      const key = M.trackKey(seg);
+      const key = M.trackKey(seg, net);
       let parts = shared.get(key);
       if (!parts) shared.set(key, parts = []);
       parts.push(seg);
@@ -841,20 +843,27 @@
   // 与 seg 共用轨道的其他线路区段；rev 表示其方向与 seg 相反
   M.coTrackSegs = function (net, seg) {
     if (!seg) return [];
-    const k = M.trackKey(seg), out = [];
-    for (const id in net.segments) { const o = net.segments[id]; if (o !== seg && o.line !== seg.line && M.trackKey(o) === k) out.push({ id: id, rev: o.a !== seg.a }); }
+    const k = M.trackKey(seg, net), out = [];
+    for (const id in net.segments) { const o = net.segments[id]; if (o !== seg && o.line !== seg.line && M.trackKey(o, net) === k) out.push({ id: id, rev: o.a !== seg.a }); }
     return out;
   };
-  // 绘线连接两座车站时可沿用的既有轨道（其他线路在这两站之间的区段）
-  M.coHost = function (net, a, b, lineId) {
+  // 绘线连接两座车站时可沿用的既有轨道（其他同制式线路在这两站之间的区段）。
+  // 不同制式（如磁浮与地铁）不自动共线，即使起终点相同也各自建独立轨道并按新建计费。
+  M.coHost = function (net, a, b, lineId, sys) {
+    const want = sys != null ? sys : (net.lines[lineId] ? M.sysId(net.lines[lineId]) : M.sysId(null));
     let best = null;
-    for (const id in net.segments) { const o = net.segments[id]; if (o.line !== lineId && ((o.a === a && o.b === b) || (o.a === b && o.b === a)) && (!best || M.idNum(o.id) < M.idNum(best.id))) best = o; }
+    for (const id in net.segments) {
+      const o = net.segments[id], line = net.lines[o.line];
+      if (o.line === lineId || !line || M.sysId(line) !== want) continue;
+      if ((o.a === a && o.b === b) || (o.a === b && o.b === a)) if (!best || M.idNum(o.id) < M.idNum(best.id)) best = o;
+    }
     return best;
   };
   // 并线运行（v2.3 玩家反馈）：线路 lid 从车站 from 起，沿线路 other 的既有轨道一直延伸到 to，逐段共用轨道（共线运营，免建设费）。
   // 沿途车站本线也停靠；建设方式不同的车站按本线增设站台层。路径须完全在 other 的轨道上
   M.runAlong = function (net, lid, from, other, to) {
     if (!net.lines[lid] || !net.lines[other] || lid === other) return { error: '线路不存在' };
+    if (M.sysId(net.lines[lid]) !== M.sysId(net.lines[other])) return { error: '不同制式的线路不能共用轨道，可以在同一座车站换乘' };
     if (from === to) return { error: '起点与终点相同' };
     const adj = new Map();
     for (const s of M.lineSegs(net, other)) { (adj.get(s.a) || adj.set(s.a, []).get(s.a)).push(s); (adj.get(s.b) || adj.set(s.b, []).get(s.b)).push(s); }
@@ -1494,6 +1503,7 @@
     const cands = [];
     for (const p of D.places) {
       const raw = alias && Object.prototype.hasOwnProperty.call(alias, p[0]) ? alias[p[0]] : p[0];
+      if (D.city && raw === D.city + '市') continue;   // 城市级点位不能当默认站名
       if (zhOnly && !zh.test(raw)) continue;
       cands.push({ n: U.stationLabel(raw), d: U.dist(x, y, p[1], p[2]), x: p[1], y: p[2], kind: p[3] });
     }
@@ -1674,7 +1684,7 @@
     }
     // 共线区段并排显示：同一条轨道上的各线路按线路编号左右错开 shift 个线宽（与区段方向无关）
     const coGroups = new Map();
-    C.segs.forEach(function (cs) { const k = M.trackKey(cs.seg); if (!coGroups.has(k)) coGroups.set(k, []); coGroups.get(k).push(cs); });
+    C.segs.forEach(function (cs) { const k = M.trackKey(cs.seg, net); if (!coGroups.has(k)) coGroups.set(k, []); coGroups.get(k).push(cs); });
     coGroups.forEach(function (list) {
       const ls = M.sortIds(Array.from(new Set(list.map(function (cs) { return cs.seg.line; }))));
       if (ls.length < 2) return;
@@ -2191,12 +2201,12 @@
     const trackKeys = new Map(), railUse = new Map();   // 接管轨道及其共线区段 → 接管铁路
     {
       const byKey = new Map();
-      for (const id in draft.segments) { const s = draft.segments[id], k = M.trackKey(s); trackKeys.set(id, k); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(s); }
+      for (const id in draft.segments) { const s = draft.segments[id], k = M.trackKey(s, draft); trackKeys.set(id, k); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(s); }
       byKey.forEach(function (list) {
         const adopted = list.find(s => s.tk);
         if (adopted) for (const s of list) railUse.set(s.id, s.tk || adopted.tk);
         if (list.length < 2) return;
-        const built = list.find(function (s) { const o = off.segments[s.id]; return o && M.trackKey(o) === M.trackKey(s); });
+        const built = list.find(function (s) { const o = off.segments[s.id]; return o && M.trackKey(o, off) === M.trackKey(s, draft); });
         const payer = built || adopted || list.slice().sort(function (x, y) { return M.idNum(x.id) - M.idNum(y.id); })[0];
         for (const s of list) if (s !== payer && s.line !== payer.line) coFree.set(s.id, draft.lines[payer.line]);
       });
@@ -2549,7 +2559,7 @@
     // 双制式（v3.6）：轻轨与重型地铁的车辆、站台和供电不同，不能共用同一条轨道（同一座车站换乘可以）
     if (CFG.systems) {
       const tk = new Map();
-      for (const id in draft.segments) { const q = draft.segments[id], k = M.trackKey(q); let a = tk.get(k); if (!a) tk.set(k, a = []); a.push(id); }
+      for (const id in draft.segments) { const q = draft.segments[id], k = M.trackKey(q, draft); let a = tk.get(k); if (!a) tk.set(k, a = []); a.push(id); }
       tk.forEach(function (ids) {
         if (ids.length < 2) return;
         const by = new Map(); for (const id of ids) { const L = draft.lines[draft.segments[id].line]; by.set(M.sysId(L), L); }

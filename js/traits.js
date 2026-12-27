@@ -519,12 +519,12 @@
         : cost * (CM.CFG.metro.levelFactor || 0.6);
       add(c, s.x, s.y, s.name + '站', works);
     }
-    const existingTracks = new Set(Object.values(off.segments).filter(function (s) { return s.type === 'underground'; }).map(Mt.trackKey));
+    const existingTracks = new Set(Object.values(off.segments).filter(function (s) { return s.type === 'underground'; }).map(function (s) { return Mt.trackKey(s, off); }));
     const checkedTracks = new Set();
     for (const id in net.segments) {
       const s = net.segments[id], o = off.segments[id];
       if (s.type !== 'underground') continue;
-      const key = Mt.trackKey(s);
+      const key = Mt.trackKey(s, net);
       if ((!o || o.line !== s.line) && existingTracks.has(key)) continue;
       const gm = Mt.segGeom(net, s, city), P = gm.pts, cum = gm.cum;
       const oldGeom = o && o.type === s.type ? Mt.segGeom(off, o, city) : null;
@@ -641,7 +641,7 @@
     let km = 0, nst = 0, fee = 0;
     for (const id in net.segments) {
       const s = net.segments[id]; if (types.indexOf(s.type) < 0) continue;
-      const k = M.trackKey(s); if (seen.has(k)) continue; seen.add(k);
+      const k = M.trackKey(s, net); if (seen.has(k)) continue; seen.add(k);
       const gm = M.segGeom(net, s, g.city), pts = gm.pts || []; if (!gm.lenM) continue;
       let length = 0;
       for (let i = 1; i < pts.length; i++) length += damagedLength(d.area, pts[i - 1], pts[i]);

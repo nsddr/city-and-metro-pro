@@ -986,7 +986,7 @@
         if (ends.length) {
           b.appendChild(h('div', { class: 'small muted', style: { margin: '10px 0 6px' } }, '并线运行：从本线端点沿其他线路的轨道继续开（共用轨道，不另收建设费）'));
           for (const sid of ends) for (const o of M.stationLines(net, sid)) {
-            if (o === lid) continue;
+            if (o === lid || M.sysId(net.lines[o]) !== M.sysId(line)) continue;
             const L2 = net.lines[o], tp2 = M.lineTopo(net, o), mine = new Set(tp.stations);
             const opts = (tp2.stations || []).filter(function (x) { return !mine.has(x); });
             if (!L2 || !opts.length) continue;

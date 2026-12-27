@@ -89,7 +89,12 @@ assert.ok(err.every(e=>e.fixes.some(f=>f.value==='elevated')));
 }
 const mixed = M.clone(light.net), added = M.newLine(mixed);
 M.addSegment(mixed,added,light.ids[0],light.ids[1],[],'elevated');
-assert.ok(M.evaluate(mixed,g.net,city,g.clock.y).conflicts.some(x=>x.msg.includes('两种制式不能共线')));
+// 不同制式在相同起终点各建独立轨道：不自动共线，不报共线冲突，并按新建轨道多收一笔造价。
+assert.ok(!M.evaluate(mixed,g.net,city,g.clock.y).conflicts.some(x=>x.msg.includes('两种制式不能共线')));
+assert.ok(M.evaluate(mixed,g.net,city,g.clock.y).byKind.construction > M.evaluate(light.net,g.net,city,g.clock.y).byKind.construction);
+assert.ok(M.coHost(light.net,light.ids[0],light.ids[1],'__new','lrt'));
+assert.equal(M.coHost(light.net,light.ids[0],light.ids[1],'__new','metro'),null);
+assert.equal(M.runAlong(mixed,added,light.ids[0],light.id,light.ids[1]).error,'不同制式的线路不能共用轨道，可以在同一座车站换乘');
 assert.ok(M.mergeLines(mixed,light.id,added).error);
 const split = M.splitLineAt(light.net,light.id,light.ids[1]);
 assert.equal(light.net.lines[split.lines[0]].sys,'lrt');

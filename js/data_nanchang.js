@@ -5,7 +5,7 @@
   const geo = CM.GEOS.nanchang;
   // OSM 旧数据把「滕王阁」标在西北约 850 m 的错误位置；移除旧地名，改由下方 sites 在真实位置重新登记，
   // 这样错误位置的默认站名不再叫“滕王阁”，正确位置能正常取到“滕王阁”。
-  const geoPlaces = (geo.places || []).filter(p => p[0] !== '滕王阁');
+  const geoPlaces = (geo.places || []).filter(p => p[0] !== '滕王阁' && p[0] !== '南昌市');
   const zone = (CM.CFG && CM.CFG.ZONE) || 4;
   const W = CM.Wasm ? CM.Wasm.alignZone(geo.w, zone) : Math.ceil(geo.w / zone) * zone;
   const H = CM.Wasm ? CM.Wasm.alignZone(geo.h, zone) : Math.ceil(geo.h / zone) * zone;
@@ -150,6 +150,41 @@
     ],
     traits: [{ use: 'finance', flavor: 'cn' }],
     stages: [[2015, '跨江首线'], [2020, '东西双轴'], [2025, '机场与东站']],
+    eras: [
+      { id: 'nanchang-e1', from: 2010, name: '一江两岸起步', tag: '史实',
+        summary: '史实：2010 年南昌尚无地铁。赣江把八一广场、老城与红谷滩、秋水广场隔开，青山湖、高新、瑶湖与昌北机场各自形成组团。',
+        grow: { pop: { oldcity: 1.05, honggutan: 1.35, changbei: 1.15, qingshanhu: 1.1, gaoxin: 1.15, xihu: 1.05 }, jobs: { oldcity: 1.2, honggutan: 1.35, gaoxin: 1.2 } },
+        demand: { hw: 1, sh: 1 },
+        corridors: [{ a: 'honggutan', b: 'oldcity', f: 1.2 }, { a: 'gaoxin', b: 'oldcity', f: 1.12 }],
+        goals: [{ id: 'nanchang-era-g1', type: 'connect', months: 60, reward: 45000, title: '跨过赣江的十字骨架', desc: '从双港经红谷滩、八一广场到瑶湖西，先建一条跨江骨干。',
+          anchors: [anchor('双港'), anchor('八一广场'), anchor('奥体中心')] }] },
+      { id: 'nanchang-e2', from: 2015, name: '跨江首线', tag: '史实',
+        summary: '史实：2015 年 1 号线开通，双港—八一广场—瑶湖西的跨江骨干成形；红谷滩中心与秋水广场加速集聚，昌北、高新继续外扩。',
+        grow: { pop: { honggutan: 1.5, changbei: 1.35, gaoxin: 1.35, qingshanhu: 1.2, jiulonghu: 1.2, oldcity: 0.95 }, jobs: { honggutan: 1.55, gaoxin: 1.45, oldcity: 1 } },
+        demand: { hw: 1.03, sc: 1.03, sh: 1.03 },
+        corridors: [{ a: 'honggutan', b: 'oldcity', f: 1.25 }, { a: 'changbei', b: 'honggutan', f: 1.15 }],
+        goals: [{ id: 'nanchang-era-g2', type: 'connect', months: 48, reward: 50000, title: '红谷滩与南昌西站', desc: '红谷滩中心向西南延伸到南昌西站，承接高铁客流。',
+          anchors: [anchor('秋水广场'), anchor('卫东'), anchor('南昌西站')] }] },
+      { id: 'nanchang-e3', from: 2020, name: '东西双轴', tag: '史实',
+        summary: '史实：2、3、4 号线陆续开通，南昌地铁由单线走向网络化；南昌西站、九龙湖、莲塘与南昌东站方向加快开发。',
+        grow: { pop: { honggutan: 1.35, jiulonghu: 1.55, hongjiaozhou: 1.4, nanchangxian: 1.35, donghu_east: 1.45, oldcity: 0.9 }, jobs: { honggutan: 1.4, hongjiaozhou: 1.5, jiulonghu: 1.3, gaoxin: 1.3 } },
+        demand: { hw: 1.05, sc: 1.05, sh: 1.05, hub: 1.06 },
+        corridors: [{ a: 'honggutan', b: 'oldcity', f: 1.2 }, { a: 'hongjiaozhou', b: 'oldcity', f: 1.2 }, { a: 'jiulonghu', b: 'honggutan', f: 1.15 }],
+        goals: [{ id: 'nanchang-era-g3', type: 'connect', months: 60, reward: 56000, title: '三座火车站连成网', desc: '把南昌西站、老城中心与南昌东站串起来，形成东西向枢纽走廊。',
+          anchors: [anchor('南昌西站'), anchor('八一广场'), anchor('南昌东站')] }] },
+      { id: 'nanchang-e4', from: 2025, name: '机场与东站', tag: '规划',
+        summary: '规划展望：1、2 号线延长线接入昌北机场与南昌东站，瑶湖、九龙湖、南昌东站与昌北机场形成多中心网络，城市沿赣江继续向南北两翼展开。',
+        grow: { pop: { airport: 1.4, donghu_east: 1.65, jiulonghu: 1.5, gaoxin: 1.35, honggutan: 1.25, oldcity: 0.85 }, jobs: { airport: 1.5, donghu_east: 1.45, gaoxin: 1.45, honggutan: 1.3 } },
+        demand: { hw: 1.05, sc: 1.08, sh: 1.08, hub: 1.1 },
+        corridors: [{ a: 'airport', b: 'honggutan', f: 1.2 }, { a: 'donghu_east', b: 'oldcity', f: 1.2 }, { a: 'gaoxin', b: 'oldcity', f: 1.15 }],
+        goals: [{ id: 'nanchang-era-g4', type: 'connect', months: 60, reward: 65000, title: '机场与东站空铁联运', desc: '昌北机场与南昌东站相继接入地铁，把机场、老城与东站连成一条快线。',
+          anchors: [anchor('昌北机场'), anchor('八一广场'), anchor('南昌东站')] }] },
+      { id: 'nanchang-e5', from: 2035, name: '模拟远景', tag: '模拟',
+        summary: '模拟：2035 年后按模型推演，南昌形成跨赣江多中心网络，昌北机场、南昌东站、九龙湖与瑶湖高新联动发展。',
+        grow: { pop: { airport: 1.35, donghu_east: 1.45, jiulonghu: 1.4, gaoxin: 1.3, honggutan: 1.2, oldcity: 0.8 }, jobs: { airport: 1.4, donghu_east: 1.4, gaoxin: 1.35, honggutan: 1.25 } },
+        demand: { hw: 1.08, sc: 1.1, sh: 1.1, hub: 1.12 },
+        corridors: [{ a: 'airport', b: 'donghu_east', f: 1.2 }, { a: 'jiulonghu', b: 'donghu_east', f: 1.15 }] },
+    ],
     briefing: { lead: '2010 年的南昌还没有地铁。赣江把老城与红谷滩隔开，八一广场、秋水广场、南昌火车站和昌北机场各有自己的客流。先修一条跨江骨干，再把高新、瑶湖、南昌西站与东站连成网。', modes: [['metro', '地铁', '从零规划南昌轨道交通。']] },
   };
   (CM.MAP_LIST = CM.MAP_LIST || []).push({

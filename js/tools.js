@@ -880,7 +880,7 @@
   Tools.prototype.coHostFor = function (stId) {
     if (!stId || this.bends.length || !this.chain) return null;
     const net = this.net(), lid = this.lineChoice !== 'new' && net.lines[this.lineChoice] ? this.lineChoice : '__new';
-    return M.coHost(net, this.chain, stId, lid);
+    return M.coHost(net, this.chain, stId, lid, M.sysId(this.drawSysLine()));
   };
   // 风景区环境保护费的预览说明：hillM 为景区内轨道长度（米），withStation 为含景区站
   Tools.prototype.envNote = function (hillM, fee, withStation) {
@@ -1123,7 +1123,7 @@
       if (!to) to = M.addStation(net, w.x, w.y, virt ? { virtual: true, type: self.buildType } : opts, g.city);
       if (to === from) return { error: '不能连接到同一车站' };
       // 共线运营：两站之间已有其他线路的轨道且没有加转弯点时，沿用该轨道的线形与建设方式
-      const host = st && !bends.length ? M.coHost(net, from, to, lid) : null;
+      const host = st && !bends.length ? M.coHost(net, from, to, lid, M.sysId(net.lines[lid])) : null;
       const hp = host ? (host.pts || []).map(function (p) { return [p[0], p[1]]; }) : null;
       const segType = host ? host.type : self.buildType;
       const served = [from, to].map(function (sid) { return M.stationLines(net, sid).indexOf(lid) >= 0; });

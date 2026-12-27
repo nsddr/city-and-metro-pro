@@ -255,7 +255,7 @@
       const seen = new Set(), step = 40 / CFG.CELL_M, side = 14 / CFG.CELL_M, flen = 26 / CFG.CELL_M;
       for (const id in net.segments) {
         const s = net.segments[id]; if (R.types.indexOf(s.type) < 0 || !built(s)) continue;
-        const k = M.trackKey ? M.trackKey(s) : id; if (seen.has(k)) continue; seen.add(k);
+        const k = M.trackKey ? M.trackKey(s, net) : id; if (seen.has(k)) continue; seen.add(k);
         const pts = (M.segGeom(net, s, city) || {}).pts || [];
         let acc = step / 2, kk = 0;
         for (let i = 1; i < pts.length; i++) {

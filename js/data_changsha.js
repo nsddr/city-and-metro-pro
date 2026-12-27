@@ -11,6 +11,8 @@
   const { lon0, lat0, kx, ky } = geo.proj;
   const point = (lon, lat) => [(lon - lon0) * kx, (lat0 - lat) * ky];
   const box = ([w, s, e, n]) => [[w, n], [e, n], [e, s], [w, s]].map(([lon, lat]) => point(lon, lat));
+  // 「长沙市」是城市级点位，不作为默认站名；「长沙」留给无名方位的长沙火车站使用。
+  const geoPlaces = (geo.places || []).filter(p => p[0] !== '长沙市');
   // Key sites follow the real stations / well-known places in the OSM snapshot.
   const sites = [
     ['五一广场',112.97093,28.19860,110,210,'cbd',2008,0.075],
@@ -115,8 +117,8 @@
     railStationYears: [[...point(113.05896, 28.15009), 2.8, 2009.98]],
     lineColorsReal: ['#e60012', '#00afec', '#abcd03', '#920783', '#ffe200', '#005bac'],
     lineColorsNice: ['#e60012', '#00afec', '#abcd03', '#920783', '#ffe200', '#005bac'].concat(CM.DATA.lineColorsNice), plans: CM.DATA.plans,
-    places: geo.places.filter(p => p[3] !== 4).concat(sites.map(({ name, x, y }) => [name, x, y, 2])),
-    stationPlaces: geo.places.concat(sites.filter(s => !s.kind || s.kind !== 'rail').map(({ name, x, y }) => [name, x, y, 2])),
+    places: geoPlaces.filter(p => p[3] !== 4).concat(sites.map(({ name, x, y }) => [name, x, y, 2])),
+    stationPlaces: geoPlaces.concat(sites.filter(s => !s.kind || s.kind !== 'rail').map(({ name, x, y }) => [name, x, y, 2])),
     rural: { pop: 120, jobs: 55 },
     regions, defaultRegion: { id: 'outer', name: '外围镇区', plan: 'res', open: 2020, pop: 480000 },
     centers: sites.map(({ name, x, y, pop, jobs }) => ({ name, x, y, pop: pop * 1000, jobs: jobs * 1000, r: 5 })),
@@ -147,6 +149,41 @@
     ],
     traits: [{ use: 'finance', flavor: 'cn' }],
     stages: [[2014, '跨江十字'], [2019, '湘江两岸'], [2026, '多中心成网']],
+    eras: [
+      { id: 'changsha-e1', from: 2008, name: '湘江两岸起步', tag: '史实',
+        summary: '史实：2008 年长沙尚无地铁。湘江、橘子洲与岳麓山把老城、河西大学城和火车站分开，五一广场是全市最拥挤的公交枢纽。',
+        grow: { pop: { wuyi: 1.1, yuelu: 1.25, kaifu: 1.05, yuhua: 1.1, wangchengpo: 1.1 }, jobs: { wuyi: 1.2, yuelu: 1.15, yuhua: 1.05 } },
+        demand: { hw: 1, sh: 1 },
+        corridors: [{ a: 'yuelu', b: 'wuyi', f: 1.2 }, { a: 'wangchengpo', b: 'wuyi', f: 1.15 }],
+        goals: [{ id: 'changsha-era-g1', type: 'connect', months: 60, reward: 52000, title: '五一广场过江联络', desc: '先把五一广场与溁湾镇、麓山大学城跨江连起来，缓解过江公交压力。',
+          anchors: [anchor('五一广场'), anchor('溁湾镇'), anchor('湖南大学')] }] },
+      { id: 'changsha-e2', from: 2014, name: '跨江十字', tag: '史实',
+        summary: '史实：2014 年 2 号线一期开通，2016 年 1 号线与磁浮快线加入，五一广场形成十字换乘；长沙火车南站与星沙成为新增长极。',
+        grow: { pop: { wuyi: 1.35, yuhua: 1.35, south: 1.5, xingsha: 1.35, yuelu: 1.25 }, jobs: { wuyi: 1.5, south: 1.45, xingsha: 1.3, yuhua: 1.2 } },
+        demand: { hw: 1.05, sc: 1.05, sh: 1.05, hub: 1.08 },
+        corridors: [{ a: 'south', b: 'wuyi', f: 1.25 }, { a: 'xingsha', b: 'wuyi', f: 1.15 }],
+        goals: [{ id: 'changsha-era-g2', type: 'connect', months: 60, reward: 56000, title: '高铁新城与星沙', desc: '长沙火车南站与星沙快速成形，用轨道把高铁站、光达与星沙串起来。',
+          anchors: [anchor('长沙火车南站'), anchor('光达'), anchor('万家丽广场'), anchor('星沙'), anchor('广生')] }] },
+      { id: 'changsha-e3', from: 2019, name: '湘江两岸', tag: '史实',
+        summary: '史实：3、4、5 号线开通，地铁由十字骨架走向网络化；梅溪湖、洋湖、大王山与马栏山等新城加速成长，磁浮快线连接长沙火车南站与机场方向。',
+        grow: { pop: { yuelu: 1.25, meixihu: 1.6, dawangshan: 1.5, south: 1.3, wangchengpo: 1.25 }, jobs: { wuyi: 1.35, meixihu: 1.35, yuhua: 1.3, south: 1.4, xingsha: 1.25 } },
+        demand: { hw: 1.05, sc: 1.08, sh: 1.06, hub: 1.08 },
+        corridors: [{ a: 'meixihu', b: 'wuyi', f: 1.2 }, { a: 'dawangshan', b: 'south', f: 1.15 }, { a: 'xingsha', b: 'wuyi', f: 1.18 }],
+        goals: [{ id: 'changsha-era-g3', type: 'connect', months: 54, reward: 60000, title: '河西新城接驳', desc: '梅溪湖与麓谷加速开发，把望城坡、湖南工商大学、梅溪湖西与大学城连成一线。',
+          anchors: [anchor('望城坡'), anchor('湖南工商大学'), anchor('梅溪湖西'), anchor('湖南大学')] }] },
+      { id: 'changsha-e4', from: 2026, name: '多中心成网', tag: '规划',
+        summary: '规划展望：6 号线及后续线路推动城市多中心成网，梅溪湖、洋湖大王山、星沙与长沙南站高铁新城进一步集聚，黄花机场方向由磁浮/轨道接驳。',
+        grow: { pop: { meixihu: 1.45, dawangshan: 1.4, xiangjiang_south: 1.45, south: 1.35, xingsha: 1.3, yuelu: 1.2 }, jobs: { south: 1.4, meixihu: 1.35, xingsha: 1.3, wuyi: 1.25 } },
+        demand: { hw: 1.06, sc: 1.1, sh: 1.1, hub: 1.12 },
+        corridors: [{ a: 'meixihu', b: 'wuyi', f: 1.2 }, { a: 'xiangjiang_south', b: 'south', f: 1.15 }, { a: 'xingsha', b: 'south', f: 1.15 }],
+        goals: [{ id: 'changsha-era-g4', type: 'connect', months: 60, reward: 65000, title: '南城与星沙连线', desc: '省政府、中信广场与长沙火车南站一带南城加快开发，用线路把南城、高铁新城与星沙连起来。',
+          anchors: [anchor('长沙火车南站'), anchor('省政府'), anchor('中信广场'), anchor('尚双塘')] }] },
+      { id: 'changsha-e5', from: 2035, name: '模拟远景', tag: '模拟',
+        summary: '模拟：2035 年后按模型推演，长沙形成湘江两岸多中心网络化都市，梅溪湖、大王山、星沙与高铁新城联动发展。',
+        grow: { pop: { meixihu: 1.35, dawangshan: 1.35, xiangjiang_south: 1.35, south: 1.3, xingsha: 1.3, wuyi: 1.15 }, jobs: { south: 1.35, meixihu: 1.3, xingsha: 1.3, wuyi: 1.2 } },
+        demand: { hw: 1.08, sc: 1.1, sh: 1.1, hub: 1.12 },
+        corridors: [{ a: 'meixihu', b: 'wuyi', f: 1.22 }, { a: 'xiangjiang_south', b: 'south', f: 1.18 }] },
+    ],
     briefing: { lead: '2008 年的长沙还没有地铁。湘江、橘子洲和岳麓山把城市分成东西两岸，老城、大学城与高铁新城各自成长。从一条跨江骨干开始，把五一广场、火车站和星沙连起来。', modes: [['metro', '地铁', '从零规划长沙轨道交通。']] },
   };
   (CM.MAP_LIST = CM.MAP_LIST || []).push({
