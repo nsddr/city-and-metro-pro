@@ -76,7 +76,7 @@
     '师大南路': { n: '江西师范大学科学技术学院', at: point(115.91829, 28.68040) },
     '瑶湖西': { n: '江西师范大学（瑶湖校区）', at: point(116.02611, 28.68219) },
     '八一广场': { n: '八一广场', at: point(115.897945, 28.678663), public: true },
-    '滕王阁': { n: '滕王阁', at: point(115.875643, 28.684037) },
+    '滕王阁': { n: '滕王阁', at: point(115.875643, 28.684037), shore: true },
     '万寿宫': { n: '万寿宫历史文化街区', at: point(115.881968, 28.677362), public: true },
     '秋水广场': { n: '秋水广场', at: point(115.854724, 28.684554), public: true },
     '绳金塔': { n: '绳金塔', at: point(115.894950, 28.664269) },
@@ -131,7 +131,7 @@
       const publicPlace = b ? !!b.public : kind === 'cbd' || kind === 'shop' || kind === 'venue';
       return {
         id: 'nanchang-hub-' + i, name: b ? b.n : name, x: b ? b.at[0] : x, y: b ? b.at[1] : y, year: terminal(open),
-        kind: lmKind, ...(publicPlace ? { buildable: true } : {}), w: kind === 'air' ? 300 : 175, d: 100, h: 18,
+        kind: lmKind, ...(publicPlace ? { buildable: true } : {}), ...(b && b.shore ? { shore: true } : {}), w: kind === 'air' ? 300 : 175, d: 100, h: 18,
       };
     }),
     facilities: hubs.map(({ name, kind, open, demand }, i) => ({

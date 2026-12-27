@@ -1265,8 +1265,12 @@
   Game.prototype.zoneName = function (z) {
     const m = this.model;
     const x = m.zCx[z], y = m.zCy[z];
+    const cityPlace = D.city ? D.city + '市' : '';
     let best = null, bd = 1e9;
-    for (const p of D.places) { const d = U.dist(x, y, p[1], p[2]); if (d < bd) { bd = d; best = p[0]; } }
+    for (const p of D.places) {
+      if (p[0] === cityPlace) continue;   // 「南昌市」「长沙市」是城市级点位，不能当片区名
+      const d = U.dist(x, y, p[1], p[2]); if (d < bd) { bd = d; best = p[0]; }
+    }
     // 附近有地名时只说地名（v2.6.1 玩家反馈）：片区按街道划分、范围很大，「石榴岗一带（官洲·生物岛）」读起来像在岛上
     if (bd < 5) return best + '一带';
     const rg = this.city.regionAt(x, y);
