@@ -1,4 +1,4 @@
-name: Apply V1.5 source and create platform branches
+name: Finish V1.5 source, builds and platform branches
 on:
   push:
     branches: [main]
@@ -9,14 +9,9 @@ permissions:
   contents: write
   actions: write
 jobs:
-  apply:
+  finish:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      SRC_URL: https://temp.sh/uGrYP/source.tar.gz
-      ANDROID_URL: https://temp.sh/VdXKB/android-branch.tar.gz
-      WINDOWS_URL: https://temp.sh/CVHzt/windows-branch.tar.gz
-      MACOS_URL: https://temp.sh/cOgTP/macos-branch.tar.gz
+    timeout-minutes: 120
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,82 +22,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download payloads
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/payload/src /tmp/payload/android /tmp/payload/windows /tmp/payload/macos
-          curl -fL --retry 3 -o /tmp/payload/source.tar.gz "$SRC_URL"
-          curl -fL --retry 3 -o /tmp/payload/android.tar.gz "$ANDROID_URL"
-          curl -fL --retry 3 -o /tmp/payload/windows.tar.gz "$WINDOWS_URL"
-          curl -fL --retry 3 -o /tmp/payload/macos.tar.gz "$MACOS_URL"
-          tar -xzf /tmp/payload/source.tar.gz -C /tmp/payload/src
-          tar -xzf /tmp/payload/android.tar.gz -C /tmp/payload/android
-          tar -xzf /tmp/payload/windows.tar.gz -C /tmp/payload/windows
-          tar -xzf /tmp/payload/macos.tar.gz -C /tmp/payload/macos
-          du -sh /tmp/payload/*
-      - name: Apply source update to main
-        run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          rsync -a --delete --exclude='.git' --exclude='.github' --exclude='dist' /tmp/payload/src/ ./
-          git rm -f img/screenshot-guangzhou-night.png || true
-          git add -A
-          if git diff --cached --quiet; then
-            echo 'no source changes'
-          else
-            git commit -m 'V1.5: 修复公告红点、新增莫斯科地图、替换长沙 3D 截图'
-            git push origin HEAD:main
-          fi
-      - name: Build web dist
-        run: node scripts/build.mjs
-      - name: Publish gh-pages from updated source
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download transfer bundle and run V1.5 script
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRANSFER_URL: https://temp.sh/YoyIi/v15-transfer.tar.gz
+          KS_PASS: citymetro-release-2026
         run: |
           set -euo pipefail
-          rm -rf /tmp/gh-pages && cp -a dist /tmp/gh-pages && cd /tmp/gh-pages
-          touch .nojekyll
-          git init -b gh-pages
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A
-          git commit -m 'Deploy V1.5.0'
-          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force origin gh-pages
-      - name: Push Android, Windows and macOS branches
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          for name in android windows macos; do
-            rm -rf "/tmp/branch-$name" && mkdir -p "/tmp/branch-$name" && cd "/tmp/branch-$name"
-            git init -q
-            git checkout --orphan "$name"
-            rsync -a "/tmp/payload/$name/" ./
-            git add -A
-            git commit -q -m "V1.5.0 $name 版源码与产物"
-            git remote add origin "$URL"
-            git push --force origin "HEAD:refs/heads/$name"
-          done
-      - name: Create GitHub Release v1.5.0
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/release-assets
-          cp /tmp/payload/android/城市与地铁Pro-v1.5.0-android.apk /tmp/release-assets/
-          cat /tmp/payload/windows/release/城市与地铁Pro-v1.5.0-win32-x64.zip.part-* > /tmp/release-assets/城市与地铁Pro-v1.5.0-win32-x64.zip
-          cat /tmp/payload/macos/release/城市与地铁Pro-v1.5.0-macos-arm64.zip.part-* > /tmp/release-assets/城市与地铁Pro-v1.5.0-macos-arm64.zip
-          cat /tmp/payload/macos/release/城市与地铁Pro-v1.5.0-macos-x64.zip.part-* > /tmp/release-assets/城市与地铁Pro-v1.5.0-macos-x64.zip
-          (cd /tmp/release-assets && sha256sum * > SHA256SUMS.txt)
-          if gh release view v1.5.0 >/dev/null 2>&1; then
-            gh release upload v1.5.0 /tmp/release-assets/* --clobber
-          else
-            gh release create v1.5.0 /tmp/release-assets/* --target main --title "V1.5.0 · 修复bug、新增济南和莫斯科" --notes "V1.5.0 稳定版：修复公告红点按秒记录，新增济南（山东专题版地图）、莫斯科（社区版地图）；提供 Android APK、Windows x64 多文件 exe+DLL、macOS arm64/x64 App。平台源码与产物分别放在 android、windows、macos 分支。"
-          fi
-      - name: Trigger fresh Pages deploy
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run deploy.yml --ref main || true
+          curl -fL --retry 5 --retry-all-errors --max-time 900 -d '' -o /tmp/v15-transfer.tar.gz "$TRANSFER_URL"
+          file /tmp/v15-transfer.tar.gz
+          mkdir -p /tmp/v15x
+          tar -xzf /tmp/v15-transfer.tar.gz -C /tmp/v15x
+          bash /tmp/v15x/run-v15.sh
