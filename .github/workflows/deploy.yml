@@ -40,10 +40,6 @@ jobs:
           node-version: 22
       - name: Build browser-only game
         run: node scripts/build.mjs
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
