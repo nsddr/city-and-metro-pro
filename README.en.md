@@ -12,10 +12,11 @@ The current mod version is **V1.5** (based on the original web edition v3.6 engi
 
 ## Mod release notes
 
-### V1.5 · Bug fixes and Jinan (2026-12-27)
+### V1.5 · Bug fixes, Jinan and Moscow (2026-12-27)
 
 - Fixed several bugs
-- Added Jinan
+- Added Jinan (Shandong special edition map)
+- Added Moscow (community map)
 
 ### V1.3 · More cities added (2026-12-26)
 
@@ -73,6 +74,8 @@ You are welcome to create a community edition under the non-commercial license a
 
 The Berlin, Ningbo and Xi'an maps are adapted from the community mod [starrysky1418/city-and-metro-starry](https://github.com/starrysky1418/city-and-metro-starry), also based on City & Metro by VinsonFung.
 
+The Moscow map is adapted from the community mod [zenzenzense520-bit/city-and-metro-community](https://github.com/zenzenzense520-bit/city-and-metro-community), also based on City & Metro by VinsonFung.
+
 **Commercial use of both the original game and community editions is strictly prohibited.** This includes paid access, sales, advertising, commercial sponsorship, and other monetization. Free distribution, modification, or renaming does not create an exception. Retain the license, copyright notices, and third-party attribution, explain your changes, and do not present a community edition as an official release.
 
 ## What you can do
@@ -85,7 +88,7 @@ The Berlin, Ningbo and Xi'an maps are adapted from the community mod [starrysky1
 - **Let metro shape the city.** Residents gradually develop a metro habit after stations open, while new homes and jobs cluster around the network. Compare congestion over time and inspect the metro-led development layer.
 - **Develop and decorate stations.** Add advertising and convenience stores, shopping streets, or integrated station developments for non-fare revenue. Choose station styles, theme colours, public art, and signs.
 - **Hear from passengers.** The Metro Circle shows posts, replies, and satisfaction based on your current simulation. Follow residents across months and choose from 44 local planning challenges across 22 cities.
-- **Manage trains and services.** Buy, assign and sell 133 train models unlocked by city and era, including three maglev trains from 2004, an intercity train from 2020, and local models for Seoul, Suzhou, Changsha, Nanchang and Jinan. Schedule morning peak, daytime, evening peak and night service, with separate directions on loops. Set line speeds by rail system (100 / 250 / 430 km/h for maglev, up to 200 km/h on regular lines, up to 160 km/h for Tianjin regional rapid transit) and add express or short services.
+- **Manage trains and services.** Buy, assign and sell 140 train models unlocked by city and era, including three maglev trains from 2004, an intercity train from 2020, and local models for Seoul, Suzhou, Changsha, Nanchang, Jinan and Moscow. Schedule morning peak, daytime, evening peak and night service, with separate directions on loops. Set line speeds by rail system (100 / 250 / 430 km/h for maglev, up to 200 km/h on regular lines, up to 160 km/h for Tianjin regional rapid transit) and add express or short services.
 - **Run the network in Metro Core.** Open the lower-right app for network, line, station, fleet and fare management, trends, maps and section load factors. Batch-change station sizes, commercial development and decoration. Trends follow line mergers and splits. Locate or automatically address persistent overload. Maglev fares are set separately from metro fares.
 - **Take on contracts and commercial risk.** Financial challenges unlock tenders for new-line PPP, rail-plus-property and capacity projects. Payments depend on construction and service checks. Station commerce now pays maintenance costs and follows the economic cycle; low-traffic sites can lose money.
 - **Meet compound objectives.** Tasks combine network, coverage, operations, financial or development conditions. Completing the core objective by expiry earns a partial reward. Late-opening facilities extend deadlines; closed facility subgoals are waived. Fare requirements explain what to restore. Existing tasks retain their progress.
@@ -100,7 +103,7 @@ During map loading, the city map fills the background as the logo is drawn strok
 
 ## Screenshots
 
-The four screenshots below are taken from the current mod version **V1.3** (2026-12-26) in the actual game. They show map selection, Tokyo 1950, Guangzhou at night, and the Nanchang 2010 map added in this version, using isolated test progress without accessing player saves.
+The four screenshots below are taken from the actual game. They show map selection, Tokyo 1950, the Changsha 3D view, and the Nanchang 2010 map, using isolated test progress without accessing player saves.
 
 ### Choose your city
 
@@ -114,11 +117,11 @@ Start in 1950 with the Ginza Line's 18 stations between Asakusa and Shibuya. Stu
 
 ![Tokyo: 1950 daytime 2D map and the starting Ginza Line](./img/screenshot-tokyo-day.png)
 
-### Guangzhou: night on the Pearl River
+### Changsha: 3D view across the Xiang River
 
-Buildings, water, landmarks, and metro lines in 2.5D. This is the main menu's 2012 Guangzhou demonstration scene, with the interface hidden.
+The Xiang River, Orange Isle, Yuelu Mountain and the Changsha urban area in 3D, with buildings, water, landmarks and roads rendered with depth. Captured in-game from the Changsha scenario with the interface hidden.
 
-![Guangzhou: 2.5D Pearl River nightscape and demonstration network](./img/screenshot-guangzhou-night.png)
+![Changsha: 3D view across the Xiang River](./img/screenshot-changsha-3d.png)
 
 ### Nanchang: the Gan River and old city in 2010
 
@@ -160,8 +163,9 @@ The opening view of the Nanchang 2010 map added in V1.3, with the Gan River, Qin
 | Changsha | 2008 | Start across the Xiang River around Orange Isle and connect Wuyi Square, Yuelu University Town, Changsha South Railway Station, Xingsha and Meixi Lake, with an eastward link toward Huanghua Airport |
 | Nanchang | 2010 | Start across the Gan River and connect Bayi Square, Nanchang Station, Yaohu, Jiulong Lake and Changbei Airport, extending east toward the Yaohu university district |
 | Jinan | 2000 | Start between the southern hills and the Yellow River, then expand east through the National Games boom, the high-speed rail hubs and the Yellow River north-crossing start-up zone |
+| Moscow | 1970 | Take over Line 1 and the Koltsevaya Line (Line 5) ring, extend radial lines inside and beyond the MKAD, and live through the Olympics, the ruble redenomination, MCC takeover and New Moscow development |
 
-All twenty-nine real-city scenarios support financial challenges and Free Build, with currency, fares, and financial parameters appropriate to each city and era. You design the metro network as the city develops. Shanghai and Suzhou can be played as two separate maps (opening cross-city service at a point chosen along the shared border) or as one Shanghai–Suzhou two-city map.
+All thirty real-city scenarios support financial challenges and Free Build, with currency, fares, and financial parameters appropriate to each city and era. You design the metro network as the city develops. Shanghai and Suzhou can be played as two separate maps (opening cross-city service at a point chosen along the shared border) or as one Shanghai–Suzhou two-city map.
 
 Hong Kong, London, Paris, Singapore, and Sydney gain light rail or trams in their applicable eras. Tianjin unlocks regional rapid transit in 2000. Chongqing offers elevated and underground straddle-beam monorail from the start. From 2004 every city can build maglev lines (mostly elevated or at ground level, able to go underground when needed) that only carry maglev trains at 100 / 250 / 430 km/h and cannot share track with regular lines, though they can interchange at the same station; from 2020 regular lines can choose 200 km/h and buy intercity trains. Different systems can share interchange stations and use their own trains and tracks.
 

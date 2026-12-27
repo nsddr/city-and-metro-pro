@@ -19,6 +19,7 @@
     ramadan: function (y) { const L = 354.36707 * DAY, t0 = utc(2024, 3, 11); const n = Math.round((utc(y, 7, 1) - t0) / L); return t0 + n * L - (t0 + n * L) % DAY; },
     buddha: function (y) { return ymdCN(nmBefore(utc(y, 5, 21) + 12 * 3600000)) + 7 * DAY; },     // 佛诞：含小满的月份（四月）初八
     lastSatJuly: function (y) { let t = utc(y, 7, 31); while (new Date(t).getUTCDay() !== 6) t -= DAY; return t; },
+    firstSatSept: function (y) { let t = utc(y, 9, 1); while (new Date(t).getUTCDay() !== 6) t += DAY; return t; },
     fixed: function (m, d) { return function (y) { return utc(y, m, d); }; },
   };
   // 节日目录：win 装饰持续的天数范围（相对节日当天），fw 放烟花的日子，deco 装饰
@@ -39,6 +40,9 @@
     ramadan: { name: '斋月', date: RULE.ramadan, win: [0, 29], fw: [], deco: ['fanous'], tip: '街上挂起了彩色的斋月灯笼' },
     sanpietro: { name: '圣彼得与圣保禄节', date: RULE.fixed(6, 29), win: [0, 0], fw: [0], deco: [], tip: '城市主保圣人的节日，今晚河边放烟花' },   // 罗马（v3.6）：6 月 29 日，圣天使堡一带的「吉兰多拉」烟花
     canadaday: { name: '加拿大日', date: RULE.fixed(7, 1), win: [0, 0], fw: [0], deco: [], tip: '今晚湖边有加拿大日烟花' },   // 多伦多（v3.7）：7 月 1 日国庆，湖滨放烟花
+    victoryday: { name: '胜利日', date: RULE.fixed(5, 9), win: [-1, 0], fw: [0], deco: ['lights'], tip: '5 月 9 日胜利日，今晚莫斯科河畔放礼花' },
+    moscowday: { name: '莫斯科城市日', date: RULE.firstSatSept, win: [0, 1], fw: [0], deco: ['lights'], tip: '九月初的莫斯科城市日，全城亮起彩灯，晚上河边放烟花' },
+    ruxmas: { name: '东正教圣诞与新年', date: RULE.fixed(1, 7), win: [-6, 1], fw: [], deco: ['lights', 'tree'], tip: '市中心立起新年冷杉树，街上挂满彩灯' },
   };
   const F = CM.Festivals = { CAT: CAT };
   // 当天在过的节日：[{ id, c, off（距节日当天的天数）, fw（今天放烟花） }]

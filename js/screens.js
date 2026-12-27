@@ -9,7 +9,7 @@
   const REGION_ORDER = ['中国内地', '中国香港', '中国台湾', '日本', '韩国', '新加坡', '法国', '英国', '美国', '澳大利亚', '虚构'];
 
   // 公告已读记录（保存在本机浏览器）：记录是否看过、什么时候看的，以及当时看到的最新公告发布时间。
-  // 只有没有记录，或记录中的公告发布时间/版本与当前最新公告不符时，才显示未读红点。
+  // 只有没有记录、记录对应版本/日期不同，或记录时间早于最新公告发布时间（按秒比较）时，才显示未读红点。
   const NEWS_KEY = 'cm1.newsSeen';
   const latestNews = function () { return CM.NEWS?.[0]; };
   const newsRecord = function () {
@@ -20,16 +20,21 @@
       return rec && typeof rec === 'object' && rec.seen === true ? rec : null;
     } catch (e) { return null; }
   };
+  const newsPublishedAt = function (latest) {
+    // 公告发布日期可带 time（HH:MM:SS，北京时间），没有时按当天 00:00:00 计算。
+    return Date.parse(latest.date + 'T' + (latest.time || '00:00:00') + '+08:00');
+  };
   const newsSeen = function () {
     try {
       const latest = latestNews();
       if (!latest) return true;
       const rec = newsRecord();
       if (!rec) return false;
-      // 浏览器记录的查看时间早于最新公告发布时间时，同样视为未读。
+      // 以秒为单位比较：浏览器记录查看时间早于最新公告发布时间时，视为未读。
       const seenAt = Date.parse(rec.seenAt);
-      const publishedAt = Date.parse(latest.date + 'T00:00:00+08:00');
-      return Number.isFinite(seenAt) && Number.isFinite(publishedAt) && seenAt >= publishedAt &&
+      const publishedAt = newsPublishedAt(latest);
+      return Number.isFinite(seenAt) && Number.isFinite(publishedAt) &&
+        Math.floor(seenAt / 1000) >= Math.floor(publishedAt / 1000) &&
         rec.publishedAt === latest.date && rec.version === latest.v;
     } catch (e) { return true; }
   };
@@ -39,7 +44,7 @@
       if (!latest) return;
       localStorage.setItem(NEWS_KEY, JSON.stringify({
         seen: true,
-        seenAt: new Date().toISOString(),
+        seenAt: new Date().toISOString().slice(0, 19) + 'Z',
         publishedAt: latest.date,
         version: latest.v,
       }));

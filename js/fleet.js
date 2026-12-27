@@ -180,6 +180,14 @@
     // 济南（jinan）：1～3 号线 B2 型车，4、6 号线等改用 6 节 A 型全自动列车
     M({ id: 'jinan-b', maps: ['jinan'], name: '济南地铁 B2 型车（1～3 号线）', short: '济南 B2 型', from: 2019, to: 9999, cap: 250, price: 360, ops: 0.92, life: 30, max: 6, kmh: 100, look: 'whiteNew', lookX: { band: '#2b7bb9' }, desc: '1、2、3 号线使用的 B2 型电动客车，市域快线最高 100 km/h；1 号线初期 4 节编组并预留 6 节，2、3 号线为 6 节编组，2019 年 1 号线率先开通' }),
     M({ id: 'jinan-a', maps: ['jinan'], name: '济南地铁 A 型全自动列车（4、6 号线）', short: '济南 A 型', from: 2025, to: 9999, cap: 310, price: 460, ops: 0.85, life: 30, max: 6, kmh: 80, look: 'future', lookX: { band: '#3a9b6b' }, desc: '4 号线、6 号线等 M 线使用的 6 节编组 A 型车，车宽 3 米、最高 80 km/h，具备全自动运行能力；4 号线“青山绿”列车额定载客 1860 人、最大约 2590 人，2025 年 12 月开通' }),
+    // 莫斯科（mosike）：梅季希经典列车谱系，从 D 型到莫斯科-2020 与燕子快线
+    M({ id: 'mosike-d', maps: ['mosike'], name: '梅季希 D 型车（Тип Д）', short: 'D 型车', from: 1955, to: 1978, cap: 210, price: 180, ops: 1.04, life: 35, max: 6, kmh: 75, look: 'classicLine', lookX: { body: '#2f6a56', band: '#d7e2d0' }, desc: '1950—1960 年代莫斯科环线与老放射线的主力车型，经典的绿白双色涂装与柔和暖光车厢' }),
+    M({ id: 'mosike-ezh', maps: ['mosike'], name: '梅季希 Ezh / Ezh3 型车（Еж3）', short: 'Ezh3', from: 1970, to: 1988, cap: 235, price: 210, ops: 1.0, life: 35, max: 7, kmh: 80, look: 'classicLine', lookX: { body: '#1f6c88', band: '#cfe6ec' }, desc: '1970 年代起大量配属紫线与主干放射线的钢制车体列车，动力更强，最高编组 7 节' }),
+    M({ id: 'mosike-717', maps: ['mosike'], name: '81-717/714「编号车」（Номерной）', short: '81-717', from: 1977, to: 2012, cap: 260, price: 260, ops: 0.96, life: 35, max: 8, kmh: 80, look: 'paint', lookX: { body: '#2b78b8', band: '#eef4fa' }, desc: '苏联与俄罗斯生产数量最多的经典地铁车型，8 节编组、高可靠性，车头醒目的白色 V 形条纹极具辨识度' }),
+    M({ id: 'mosike-rusich', maps: ['mosike'], name: '81-740/741「鲁西奇」（Русич）', short: '鲁西奇', from: 2003, to: 2016, cap: 290, price: 370, ops: 0.91, life: 30, max: 5, kmh: 80, look: 'steel', lookX: { band: '#2872b5' }, desc: '针对莫斯科严冬地面与高架段设计的铰接双节式车体，防寒隔热与防滑制动性能突出' }),
+    M({ id: 'mosike-oka', maps: ['mosike'], name: '81-760/761「奥卡」（Ока）', short: '奥卡', from: 2012, to: 2020, cap: 280, price: 410, ops: 0.88, life: 35, max: 8, kmh: 90, look: 'steel', lookX: { band: '#d62728' }, desc: '配备全车空调、异步牵引电机与降噪车厢的新一代 8 节不锈钢干线列车' }),
+    M({ id: 'mosike-moskva', maps: ['mosike'], name: '81-775「莫斯科-2020」（Москва-2020）', short: '莫斯科-2020', from: 2020, to: 9999, cap: 310, price: 470, ops: 0.83, life: 35, max: 8, kmh: 90, look: 'future', lookX: { band: '#e32636' }, desc: '全车贯通、加宽车门与静音空调的新一代旗舰车型，投入大环线与最繁忙的放射干线运营' }),
+    M({ id: 'mosike-lastochka', maps: ['mosike'], name: 'ES2G「燕子」快线动车组（Ласточка）', short: '燕子快线', from: 2015, to: 9999, cap: 280, price: 500, ops: 0.89, life: 35, max: 6, kmh: 120, look: 'whiteNew', lookX: { band: '#d52b1e' }, desc: '最高 120 km/h 的城际市域动车组，用于莫斯科中央环线（MCC）与机场快速接驳通道' }),
   ];
   // ---------------- 车体型式（v3.6） ----------------
   // 三维列车、应急平面视图与购车侧视图按型式画不同的车体；只是外观，运量、编组、速度、价格与能用的线路仍按车型参数和制式规则。

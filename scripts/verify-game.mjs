@@ -12,7 +12,7 @@ export const gameEntries = ['index.html', 'css', 'img', 'js', 'LICENSE.txt', 'TH
 const documentationAssets = new Set([
   'img/screenshot-map-selection.png',
   'img/screenshot-tokyo-day.png',
-  'img/screenshot-guangzhou-night.png',
+  'img/screenshot-changsha-3d.png',
   'img/screenshot-nanchang-2010.png',
 ]);
 export const isDocumentationAsset = (root, file) => documentationAssets.has(path.relative(root, file).split(path.sep).join('/'));
