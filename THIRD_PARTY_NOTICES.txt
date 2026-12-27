@@ -19,8 +19,9 @@ js/geo_cd.js (Chengdu, from the Geofabrik Sichuan extract),
 js/geo_qd.js (Qingdao, from the Geofabrik China and Shandong extracts
 with additional coastline data from Overpass), js/geo_se.js (Seoul),
 js/geo_su.js (Suzhou), js/geo_be.js (Berlin), js/geo_nb.js (Ningbo),
-js/geo_xa.js (Xi'an), js/geo_changsha.js (Changsha, from the Overpass API extract)
-and js/geo_nanchang.js (Nanchang, from the Overpass API extract) contain
+js/geo_xa.js (Xi'an), js/geo_changsha.js (Changsha, from the Overpass API extract),
+js/geo_nanchang.js (Nanchang, from the Overpass API extract) and
+js/geo_jinan.js (Jinan, from the OSM extract used by the Shandong edition) contain
 preprocessed OpenStreetMap geographic data, including waterways, roads,
 railways, green areas, boundaries and place names.
 That database remains available under ODbL 1.0. The game's non-commercial
@@ -32,7 +33,7 @@ repository or the deployed game; retain attribution and applicable ODbL terms.
 游戏的非商业使用条款不限制该数据库原许可授予的权利。
 本游戏自有代码的许可与地理数据库许可分别适用。
 
-js/geo_be.js（柏林）、js/geo_nb.js（宁波）、js/geo_xa.js（西安）、js/geo_changsha.js（长沙）、js/geo_nanchang.js（南昌）同样基于 OpenStreetMap 地理数据预处理。
+js/geo_be.js（柏林）、js/geo_nb.js（宁波）、js/geo_xa.js（西安）、js/geo_changsha.js（长沙）、js/geo_nanchang.js（南昌）、js/geo_jinan.js（济南）同样基于 OpenStreetMap 地理数据预处理。
 
 
 Community map data (Berlin, Ningbo, Xi'an)
@@ -49,6 +50,22 @@ ODbL 1.0. The original copyright and attribution are retained.
 「city-and-metro-starry」（https://github.com/starrysky1418/city-and-metro-starry，
 基于 VinsonFung《城市与地铁》）。这些地图沿用原版的非商业使用条款，
 其中的地理数据库继续按 ODbL 1.0 提供，原版版权与署名保持不变。
+
+Community map data (Jinan)
+--------------------------
+The Jinan map (js/geo_jinan.js, js/data_jinan.js) is ported from the Shandong
+edition "shandong-metro" by AzureHanChen
+(https://github.com/AzureHanChen/shandong-metro), which is a non-commercial mod
+based on VinsonFung's City and Metro. Map and model IDs were renamed to the
+full-pinyin `jinan` convention for this project. The map keeps the original
+non-commercial terms, and its geographic database remains under ODbL 1.0. The
+original copyright and attribution are retained.
+
+济南地图（js/geo_jinan.js、js/data_jinan.js）移植自 AzureHanChen 的山东专题版
+「shandong-metro」（https://github.com/AzureHanChen/shandong-metro，基于
+VinsonFung《城市与地铁》的非商业修改版）。本项目按既有约定将地图、地标与车型 ID
+统一改为全拼 `jinan` 体系。地图沿用原版非商业使用条款，地理数据库继续按 ODbL 1.0
+提供，原版版权与署名保持不变。
 
 OpenCC-JS / offline Simplified and Traditional Chinese display
 -----------------------------------------------------------

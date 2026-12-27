@@ -3,6 +3,9 @@
 // Scenario population, demand and finance are gameplay estimates.
 (function (CM) {
   const geo = CM.GEOS.nanchang;
+  // OSM 旧数据把「滕王阁」标在西北约 850 m 的错误位置；移除旧地名，改由下方 sites 在真实位置重新登记，
+  // 这样错误位置的默认站名不再叫“滕王阁”，正确位置能正常取到“滕王阁”。
+  const geoPlaces = (geo.places || []).filter(p => p[0] !== '滕王阁');
   const zone = (CM.CFG && CM.CFG.ZONE) || 4;
   const W = CM.Wasm ? CM.Wasm.alignZone(geo.w, zone) : Math.ceil(geo.w / zone) * zone;
   const H = CM.Wasm ? CM.Wasm.alignZone(geo.h, zone) : Math.ceil(geo.h / zone) * zone;
@@ -15,7 +18,7 @@
   const sites = [
     ['八一广场',115.89852,28.67822,75,110,'cbd',2010,0.062],
     ['八一馆',115.88672,28.67903,65,75],
-    ['滕王阁',115.87289,28.67672,12,20,'scenic',2010,0.034],
+    ['滕王阁',115.875643,28.684037,12,20,'scenic',2010,0.034],
     ['万寿宫',115.88098,28.67845,60,85,'shop',2010,0.042],
     ['秋水广场',115.85477,28.68452,50,90,'cbd',2010,0.046],
     ['地铁大厦',115.84793,28.68746,40,70],
@@ -120,8 +123,8 @@
     ],
     lineColorsReal: ['#e60039', '#ffda01', '#0079c3', '#00a560'],
     lineColorsNice: ['#e60039', '#ffda01', '#0079c3', '#00a560'].concat(CM.DATA.lineColorsNice), plans: CM.DATA.plans,
-    places: geo.places.filter(p => p[3] !== 4).concat(sites.map(({ name, x, y }) => [name, x, y, 2])),
-    stationPlaces: geo.places.concat(sites.filter(s => !s.kind || s.kind !== 'rail').map(({ name, x, y }) => [name, x, y, 2])),
+    places: geoPlaces.filter(p => p[3] !== 4).concat(sites.map(({ name, x, y }) => [name, x, y, 2])),
+    stationPlaces: geoPlaces.concat(sites.filter(s => !s.kind || s.kind !== 'rail').map(({ name, x, y }) => [name, x, y, 2])),
     rural: { pop: 120, jobs: 55 },
     regions, defaultRegion: { id: 'outer', name: '外围镇区', plan: 'res', open: 2020, pop: 420000 },
     centers: sites.map(({ name, x, y, pop, jobs }) => ({ name, x, y, pop: pop * 1000, jobs: jobs * 1000, r: 5 })),

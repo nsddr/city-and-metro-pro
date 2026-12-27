@@ -8,20 +8,36 @@
   const REPO_URL = 'https://atomgit.com/C5TYDolphin/city-and-metro-pro';
   const REGION_ORDER = ['中国内地', '中国香港', '中国台湾', '日本', '韩国', '新加坡', '法国', '英国', '美国', '澳大利亚', '虚构'];
 
-  // 公告是否已读（本机记录；无法访问本地存储时视为已读，不打扰）
+  // 公告已读记录（保存在本机浏览器）：记录是否看过、什么时候看的，以及当时看到的最新公告发布时间。
+  // 只有没有记录，或记录中的公告发布时间/版本与当前最新公告不符时，才显示未读红点。
   const NEWS_KEY = 'cm1.newsSeen';
-  const newsVersion = function () { return CM.NEWS?.[0]?.v; };
+  const latestNews = function () { return CM.NEWS?.[0]; };
+  const newsRecord = function () {
+    try {
+      const raw = localStorage.getItem(NEWS_KEY);
+      if (!raw) return null;
+      const rec = JSON.parse(raw);
+      return rec && typeof rec === 'object' && rec.seen === true ? rec : null;
+    } catch (e) { return null; }
+  };
   const newsSeen = function () {
     try {
-      const version = newsVersion(), seen = localStorage.getItem(NEWS_KEY);
-      // 旧版曾保存完整的小版本号，沿用同一主、次版本的已读状态。
-      return !version || seen?.replace(/^(\d+\.\d+)\.\d+$/, '$1') === version;
+      const latest = latestNews();
+      if (!latest) return true;
+      const rec = newsRecord();
+      return !!rec && rec.publishedAt === latest.date && rec.version === latest.v;
     } catch (e) { return true; }
   };
   const markNews = function () {
     try {
-      const version = newsVersion();
-      if (version) localStorage.setItem(NEWS_KEY, version);
+      const latest = latestNews();
+      if (!latest) return;
+      localStorage.setItem(NEWS_KEY, JSON.stringify({
+        seen: true,
+        seenAt: new Date().toISOString(),
+        publishedAt: latest.date,
+        version: latest.v,
+      }));
     } catch (e) { /* ignore */ }
   };
   UI.prototype.newsUnread = function () { return !newsSeen(); };

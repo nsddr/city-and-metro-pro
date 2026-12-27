@@ -738,12 +738,40 @@
           const ax = p[k], ay = p[k + 1], dx = p[k + 2] - ax, dy = p[k + 3] - ay, L = dx * dx + dy * dy;
           let t = L > 0 ? ((x - ax) * dx + (y - ay) * dy) / L : 0; t = t < 0 ? 0 : (t > 1 ? 1 : t);
           const qx = ax + dx * t - x, qy = ay + dy * t - y;
-          if (qx * qx + qy * qy <= r2) return true;
+          if (qx * qx + qy * qy <= r2) {
+            // 沿道路走向布设、被路面完全盖住的暗渠/箱涵（如南昌五干渠在青山湖大道下）不应当成表面水阻止设站；
+            // 道路只是垂直或斜穿河道时仍算水面，桥上不能建站。
+            if (waterLineUnderRoad(Geo, x, y, dx, dy, Math.max(0.06, Math.min(0.10, hw + 0.02)))) continue;
+            return true;
+          }
         }
       }
     }
     if (D.reclaim && D.reclaim.length) {
       for (const f of this.reclaimWater()) if (waterRingsHit(f, x, y)) return true;
+    }
+    return false;
+  };
+  // 查询点是否落在与水道走向平行的道路路面内（用于识别路下暗渠；道路方向与水道夹角小于 30° 才算）
+  let waterRoadBk = null;
+  const waterLineUnderRoad = function (Geo, x, y, dx, dy, tol) {
+    const roads = Geo.roads;
+    if (!roads || !roads.length || (!dx && !dy)) return false;
+    if (!waterRoadBk || waterRoadBk.roads !== roads) {
+      waterRoadBk = { roads: roads, bk: Geo.buckets(roads, 4, CM.CFG.W, CM.CFG.H) };
+    }
+    const len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+    for (const id of Geo.query(waterRoadBk.bk, x - tol, y - tol, x + tol, y + tol)) {
+      const r = roads[id], p = r.p, bb = r.bbox;
+      if (!bb || x < bb[0] - tol || x > bb[2] + tol || y < bb[1] - tol || y > bb[3] + tol) continue;
+      for (let q = 0; q + 3 < p.length; q += 2) {
+        const ax = p[q], ay = p[q + 1], rx = p[q + 2] - ax, ry = p[q + 3] - ay, rl2 = rx * rx + ry * ry;
+        if (!rl2) continue;
+        let t = ((x - ax) * rx + (y - ay) * ry) / rl2; t = t < 0 ? 0 : (t > 1 ? 1 : t);
+        const qx = ax + rx * t - x, qy = ay + ry * t - y;
+        if (qx * qx + qy * qy > tol * tol) continue;
+        if (Math.abs(ux * ry - uy * rx) / Math.sqrt(rl2) <= 0.5) return true;
+      }
     }
     return false;
   };
