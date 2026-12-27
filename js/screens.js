@@ -25,7 +25,12 @@
       const latest = latestNews();
       if (!latest) return true;
       const rec = newsRecord();
-      return !!rec && rec.publishedAt === latest.date && rec.version === latest.v;
+      if (!rec) return false;
+      // 浏览器记录的查看时间早于最新公告发布时间时，同样视为未读。
+      const seenAt = Date.parse(rec.seenAt);
+      const publishedAt = Date.parse(latest.date + 'T00:00:00+08:00');
+      return Number.isFinite(seenAt) && Number.isFinite(publishedAt) && seenAt >= publishedAt &&
+        rec.publishedAt === latest.date && rec.version === latest.v;
     } catch (e) { return true; }
   };
   const markNews = function () {
