@@ -8,9 +8,13 @@ City & Metro Pro is an unofficial, non-commercial mod of City & Metro by VinsonF
 
 [Original repository](https://github.com/VinsonFung/city-and-metro) · [License](./LICENSE.txt) · [Mod author's Bilibili page](https://space.bilibili.com/3546728441580298)
 
-The current mod version is **V1.3** (based on the original web edition v3.6 engine).
+The current mod version is **V1.5** (based on the original web edition v3.6 engine).
 
 ## Mod release notes
+
+### V1.5 · Bug fixes and improvements (2026-12-27)
+
+- Fixed several bugs
 
 ### V1.3 · More cities added (2026-12-26)
 
