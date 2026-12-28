@@ -1,3 +1,4 @@
+# Pages deploy: rebuilt and force-pushed to gh-pages on every main push.
 name: Publish GitHub Pages
 on:
   workflow_dispatch:
