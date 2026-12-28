@@ -23,6 +23,9 @@ The current mod version is **V1.5** (based on the original web edition v3.6 engi
 
 - Changsha joins the game, bringing two new train models
 - Nanchang joins the game, bringing two new train models
+
+### V1.3 · More programming languages for game calculations (2026-12-26)
+
 - More programming languages are now used: C, WebAssembly and others power real game calculations
 
 ### V1.2 · Syncing upstream v3.4 and v3.5 content and optimizations (2026-12-25)

@@ -23980,6 +23980,8 @@ Object.assign(window.CM.I18N_EN, {
   "新增多座城市": "More cities added",
   "新增长沙，带来了两款新车型": "Changsha joins the game, bringing two new train models",
   "新增南昌，带来了两款新车型": "Nanchang joins the game, bringing two new train models",
+  "更多编程语言用于游戏计算": "More programming languages for game calculations",
+  "使用的编程语言数量更多：C、WebAssembly 等已用于游戏计算": "More programming languages are now used: C, WebAssembly and others power real game calculations",
   "长沙地铁 B 型车（1～5 号线）": "Changsha Metro Type B (Lines 1–5)",
   "长沙 B 型": "Changsha Type B",
   "6 节编组 B 型车，最高 80 km/h；2 号线 2014 年 4 月率先载客，1、3、4、5 号线沿用同类车型，5 号线全线采用永磁牵引系统（2013 年首列车抵达）": "6-car Type B trains, top speed 80 km/h; Line 2 entered service first in April 2014, Lines 1, 3, 4 and 5 use similar trains, and Line 5 uses permanent-magnet traction throughout (first train arrived in 2013)",
