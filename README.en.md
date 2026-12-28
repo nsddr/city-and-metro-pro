@@ -17,6 +17,7 @@ The current mod version is **V1.5** (based on the original web edition v3.6 engi
 - Fixed several bugs
 - Added Jinan (Shandong special edition map)
 - Added Moscow (community map)
+- Added Android, Windows and macOS apps
 
 ### V1.4 · More cities added (2026-12-26)
 

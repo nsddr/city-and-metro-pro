@@ -7568,6 +7568,7 @@ Object.assign(window.CM.I18N_EN, {
   "修复bug、新增济南和莫斯科": "Bug fixes, Jinan and Moscow",
   "新增济南（山东专题版地图）": "Jinan added (Shandong special edition map)",
   "新增莫斯科（社区版地图）": "Moscow added (community map)",
+  "新增 Android、Windows、macOS 程序": "Added Android, Windows and macOS apps",
   "新增莫斯科": "Moscow added",
   "莫斯科": "Moscow",
   "莫斯科 · 1970": "Moscow · 1970"
