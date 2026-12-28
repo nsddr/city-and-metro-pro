@@ -23,7 +23,7 @@ export async function captureReadme({E,send,until,screenshot,delay,settle,close,
  report.screenshots.push({file:'screenshot-changsha-3d.png',map:'changsha',view:'3d',theme:'light'});
  await E('document.getElementById("readme-hide-ui")?.remove();CM.R.setMapView("2d");CM.Settings.set("mapView","2d");true');
  console.log('CAPTURE Changsha 3D view');
- // V1.3 new map showcase: Nanchang 2010 with the Gan River and the pre-opening rail state.
+ // V1.4 new map showcase: Nanchang 2010 with the Gan River and the pre-opening rail state.
  await E('CM.newGame({map:"nanchang",mode:"challenge",seed:20100101});true');await until('!CM.isLoading()&&CM.game?.mapId==="nanchang"&&!CM.game.pending',240000);await close();
  await E('CM.game.setSpeed(0);CM.R.cam.view=CM.R.cam.t=0;CM.R.cam.under=CM.R.cam.tu=0;CM.computeTransform&&CM.computeTransform();CM.ui.fitBox(14,16,136,140,42);CM.ui.clearCelebrations();CM.ui.toasts.replaceChildren();true');await warm();await until('!CM.R.cam.fly');
  const nanchang=await E('({map:CM.game.mapId,clock:{...CM.game.clock},startYear:CM.game.startYear,stations:CM.game.compiled.stations.length,lines:Object.keys(CM.game.net.lines).length,view:CM.R.cam.t,water:CM.Geo.water.length})');if(nanchang.map!=='nanchang'||nanchang.clock.y!==2010||nanchang.view!==0)throw Error('Unexpected Nanchang fixture');

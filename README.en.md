@@ -18,7 +18,7 @@ The current mod version is **V1.5** (based on the original web edition v3.6 engi
 - Added Jinan (Shandong special edition map)
 - Added Moscow (community map)
 
-### V1.3 · More cities added (2026-12-26)
+### V1.4 · More cities added (2026-12-26)
 
 - Changsha joins the game, bringing two new train models
 - Nanchang joins the game, bringing two new train models
@@ -125,7 +125,7 @@ The Xiang River, Orange Isle, Yuelu Mountain and the Changsha urban area in 3D, 
 
 ### Nanchang: the Gan River and old city in 2010
 
-The opening view of the Nanchang 2010 map added in V1.3, with the Gan River, Qingshan Lake, and the old-city street network. Nanchang West, Nanchang East, and their railway lines appear in their respective opening years, not in 2010.
+The opening view of the Nanchang 2010 map added in V1.4, with the Gan River, Qingshan Lake, and the old-city street network. Nanchang West, Nanchang East, and their railway lines appear in their respective opening years, not in 2010.
 
 ![Nanchang: 2010 opening and the Gan River system](./img/screenshot-nanchang-2010.png)
 
