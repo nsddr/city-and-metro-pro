@@ -1499,12 +1499,13 @@
     };
     Geo.roads.forEach(function (r) {
       const link = (r.flags & 4) !== 0;
+      const name = D.roadNameAliases && D.roadNameAliases[r.name] || r.name;
       // 未定年份的普通次干道按实测路段分别开放，同名路段可能属于不同片区。
-      const bySection = r.cls === 2 && !(r.flags & 3) && yearOfName(r.name, r.flags, r.p) == null;
-      const key = r.name && !link && !bySection ? r.name + '|' + r.cls + '|' + (r.flags & 3) : null;
+      const bySection = r.cls === 2 && !(r.flags & 3) && yearOfName(name, r.flags, r.p) == null;
+      const key = name && !link && !bySection ? name + '|' + r.cls + '|' + (r.flags & 3) : null;
       let g = key ? byKey.get(key) : null;
       if (!g) {
-        g = { name: r.name, cls: r.cls, flags: r.flags & 7, ways: [], bbox: [1e9, 1e9, -1e9, -1e9], year: null, notable: false };
+        g = { name: name, cls: r.cls, flags: r.flags & 7, ways: [], bbox: [1e9, 1e9, -1e9, -1e9], year: null, notable: false };
         groups.push(g); if (key) byKey.set(key, g);
       }
       g.ways.push(r.p);

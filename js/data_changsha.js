@@ -3,6 +3,14 @@
 // Scenario population, demand and finance are gameplay estimates.
 (function (CM) {
   const geo = CM.GEOS.changsha;
+  const rawGeoPlaces = geo.places || [];
+  // 旧版本曾把城市级点位「长沙市」当作可命名区域，旧存档在市中心留下了错误的默认站名「长沙」。
+  // 只在旧「长沙市」点位附近修复，真正没有方位的长沙火车站附近仍可取到「长沙」。
+  const legacyCityPlace = rawGeoPlaces.find(p => p[0] === '长沙市');
+  const stationNameRepairs = new Map();
+  if (legacyCityPlace) for (const old of ['长沙', '长沙市']) {
+    stationNameRepairs.set(old, [[old, legacyCityPlace[1], legacyCityPlace[2], legacyCityPlace[3], null]]);
+  }
   const zone = (CM.CFG && CM.CFG.ZONE) || 4;
   const W = CM.Wasm ? CM.Wasm.alignZone(geo.w, zone) : Math.ceil(geo.w / zone) * zone;
   const H = CM.Wasm ? CM.Wasm.alignZone(geo.h, zone) : Math.ceil(geo.h / zone) * zone;
@@ -12,7 +20,7 @@
   const point = (lon, lat) => [(lon - lon0) * kx, (lat0 - lat) * ky];
   const box = ([w, s, e, n]) => [[w, n], [e, n], [e, s], [w, s]].map(([lon, lat]) => point(lon, lat));
   // 「长沙市」是城市级点位，不作为默认站名；「长沙」留给无名方位的长沙火车站使用。
-  const geoPlaces = (geo.places || []).filter(p => p[0] !== '长沙市');
+  const geoPlaces = rawGeoPlaces.filter(p => p[0] !== '长沙市');
   // Key sites follow the real stations / well-known places in the OSM snapshot.
   const sites = [
     ['五一广场',112.97093,28.19860,110,210,'cbd',2008,0.075],
@@ -108,6 +116,7 @@
   }));
   const data = {
     city: '长沙', festivals: ['spring', 'lantern', 'midautumn', 'guoqing'], riverName: '湘江', hsrYear: 2009,
+    stationNameRepair: { revision: 1, labels: stationNameRepairs },
     // 铁路按开通年份出现：长沙南站 2009 年底启用，沪昆、城际、渝厦等线路在各自开通年份之后才出现
     railYears: {
       '京广高速线': 2009.98, '沪昆高速线': 2014.96, '长株城际线': 2016.98, '长沙西城际线': 2017.95,

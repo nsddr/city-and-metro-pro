@@ -3,9 +3,17 @@
 // Scenario population, demand and finance are gameplay estimates.
 (function (CM) {
   const geo = CM.GEOS.nanchang;
+  const rawGeoPlaces = geo.places || [];
+  // 旧版本曾把城市级点位「南昌市」当作可命名区域，旧存档在市中心留下了错误的默认站名「南昌」。
+  // 只在旧「南昌市」点位附近修复，真正没有方位的南昌火车站附近仍可取到「南昌」。
+  const legacyCityPlace = rawGeoPlaces.find(p => p[0] === '南昌市');
+  const stationNameRepairs = new Map();
+  if (legacyCityPlace) for (const old of ['南昌', '南昌市']) {
+    stationNameRepairs.set(old, [[old, legacyCityPlace[1], legacyCityPlace[2], legacyCityPlace[3], null]]);
+  }
   // OSM 旧数据把「滕王阁」标在西北约 850 m 的错误位置；移除旧地名，改由下方 sites 在真实位置重新登记，
   // 这样错误位置的默认站名不再叫“滕王阁”，正确位置能正常取到“滕王阁”。
-  const geoPlaces = (geo.places || []).filter(p => p[0] !== '滕王阁' && p[0] !== '南昌市');
+  const geoPlaces = rawGeoPlaces.filter(p => p[0] !== '滕王阁' && p[0] !== '南昌市');
   const zone = (CM.CFG && CM.CFG.ZONE) || 4;
   const W = CM.Wasm ? CM.Wasm.alignZone(geo.w, zone) : Math.ceil(geo.w / zone) * zone;
   const H = CM.Wasm ? CM.Wasm.alignZone(geo.h, zone) : Math.ceil(geo.h / zone) * zone;
@@ -112,6 +120,7 @@
   }));
   const data = {
     city: '南昌', festivals: ['spring', 'lantern', 'midautumn', 'guoqing'], riverName: '赣江', hsrYear: 2013,
+    stationNameRepair: { revision: 1, labels: stationNameRepairs },
     // 铁路按开通年份出现：2010 年不能出现南昌东站、南昌西站和后来的高速线
     railYears: {
       '昌九城际线': 2010.7, '昌福线': 2013.7, '南昌枢纽西环线': 2013.7, '沪昆高速线': 2014.7,
@@ -142,6 +151,8 @@
       ...(kind === 'rail' || kind === 'air' ? { pax: demand } : { w: demand }),
     })),
     runways: [], roadYears: {}, bridgeYears: {}, simRoads: [], events, histTasks,
+    // OSM 把洪腾高架路的桥面段标成了「洪腾路」，游戏内恢复为真实路名。
+    roadNameAliases: { '洪腾路': '洪腾高架路' },
     dataNote: [
       ['真实地理', 'hist', '赣江与抚河、支流与湖泊、道路与快速路、铁路、公园与林地、地铁站点及地名来自 OpenStreetMap（© OpenStreetMap 贡献者，ODbL 1.0；通过 Overpass API 于 2026-12-26 获取），按 250 m 网格投影，覆盖南昌老城、红谷滩、昌北机场、南昌西站、南昌东站、瑶湖与九龙湖一带。'],
       ['史实参考', 'hist', '南昌轨道交通 1 号线 2011 年开工、2015 年开通；2 号线 2017 年首通、2019 年全线；3 号线 2020 年、4 号线 2021 年开通；1、2 号线延长线 2025 年 6 月开通。另参考八一南昌起义、滕王阁、绳金塔、南昌站、南昌西站、南昌东站与昌北机场。年表附有来源链接。'],
