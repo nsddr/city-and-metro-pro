@@ -1,5 +1,5 @@
 # Pages deploy: rebuilt and force-pushed to gh-pages on every main push.
-# Redeploy trigger: corrected Nanchang/Changsha early-open thresholds.
+# Redeploy trigger: Bayi Square and Tengwang Pavilion protected underground-station rules.
 name: Publish GitHub Pages
 on:
   workflow_dispatch:
