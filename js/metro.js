@@ -1550,8 +1550,9 @@
     return best ? { id: best.id, name: Fac.shortName(best) } : null;
   };
   // 受保护的地标（v3.1 玩家建议）：校园与火车站、客运码头等交通枢纽不算受保护建筑，可以在场地里设站、修线（地面站仍不能压在铁路上）
+  // buildable: true 为开放公共场所，不受保护；buildable: 'underground' 仍属受保护建筑，只能在其下方建地下站，地面/高架轨道需绕开。
   const OPEN_LM = { campus: 1, rail: 1, ferry: 1 };
-  M.protectedLm = function (city, c) { const k = city.protectedId[c] - 1; if (k < 0) return null; const lm = D.landmarks[k]; return lm && !OPEN_LM[lm.kind] && !lm.buildable ? lm : null; };
+  M.protectedLm = function (city, c) { const k = city.protectedId[c] - 1; if (k < 0) return null; const lm = D.landmarks[k]; return lm && !OPEN_LM[lm.kind] && lm.buildable !== true ? lm : null; };
   // 修复与旧地名条目完全相同、仍在原命名范围内的错误标签。修订记在线网，之后手动填写的站名不再触发旧规则。
   M.repairStationNames = function (net, city) {
     const repair = D.stationNameRepair;
@@ -1601,7 +1602,11 @@
     // 地面铁路（v1.9）：地面车站不能压在运营中的铁路上；地下与高架车站可以
     if (type === 'surface' && !onRail && city.railDist && city.railDist(x, y) < 0.3) return { ok: false, msg: '地面车站不能建在铁路上', how: '把车站移离铁路约 80 m 以上，或改为地下 / 高架车站。' };
     const plm = M.protectedLm(city, c);
-    if (plm && city.inLandmarkSite(city.protectedId[c] - 1, x, y)) return { ok: false, msg: '受保护建筑「' + plm.name + '」，不能设站或拆除', how: '把车站移到相邻街区，保护建筑周边仍可通过车站出入口服务。' };
+    if (plm && city.inLandmarkSite(city.protectedId[c] - 1, x, y)) {
+      if (plm.buildable === 'underground') {
+        if (type !== 'underground') return { ok: false, msg: '受保护建筑「' + plm.name + '」只能建地下站', how: '把车站改为地下站（建设方式选「地下」），或移到保护建筑范围以外。' };
+      } else return { ok: false, msg: '受保护建筑「' + plm.name + '」，不能设站或拆除', how: '把车站移到相邻街区，保护建筑周边仍可通过车站出入口服务。' };
+    }
     return { ok: true };
   };
 
