@@ -1,0 +1,56 @@
+name: Fix Nanchang Changsha early-open thresholds
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-v15-region-thresholds.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fix thresholds, rebuild and push
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          def patch(path, values, outer_old, outer_new):
+              p = Path(path)
+              s = p.read_text(encoding='utf-8')
+              for rid, val in values.items():
+                  pat = re.compile(r"(\['" + re.escape(rid) + r"','[^']+','[^']+',)\d+(,\d{4},)")
+                  s, n = pat.subn(lambda m: m.group(1) + str(val) + m.group(2), s)
+                  assert n == 1, (path, rid, n)
+              assert s.count(outer_old) == 1, (path, 'outer')
+              s = s.replace(outer_old, outer_new)
+              marker = '  const regions = [\n'
+              assert s.count(marker) == 1
+              s = s.replace(marker, '  // 片区 pop 是判断提前开放时的全城市人口门槛（非片区自身人口），与其它城市保持同一口径。\n' + marker)
+              p.write_text(s, encoding='utf-8')
+
+          patch('js/data_nanchang.js',
+                {'honggutan': 4100, 'changbei': 4100, 'oldcity': 4100, 'xihu': 4100, 'qingshanhu': 4100,
+                 'gaoxin': 4100, 'hongjiaozhou': 4100, 'jiulonghu': 4200, 'nanchangxian': 4100,
+                 'donghu_east': 4100, 'airport': 4100},
+                'defaultRegion: { id: \'outer\', name: \'外围镇区\', plan: \'res\', open: 2020, pop: 420000 }',
+                'defaultRegion: { id: \'outer\', name: \'外围镇区\', plan: \'res\', open: 2020, pop: 5000000 }')
+          patch('js/data_changsha.js',
+                {'wuyi': 5800, 'kaifu': 5800, 'yuhua': 5800, 'tianxin': 5800, 'yuelu': 5800,
+                 'wangchengpo': 5800, 'south': 5800, 'xingsha': 5800, 'xiangjiang_south': 5800,
+                 'meixihu': 6200, 'dawangshan': 6500},
+                'defaultRegion: { id: \'outer\', name: \'外围镇区\', plan: \'res\', open: 2020, pop: 480000 }',
+                'defaultRegion: { id: \'outer\', name: \'外围镇区\', plan: \'res\', open: 2020, pop: 7500000 }')
+          print('thresholds patched')
+          PY
+          node scripts/build.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game-manifest.json js/sim-stamp.js js/data_changsha.js js/data_nanchang.js
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "修正南昌长沙片区提前开放人口门槛"
+          git push
