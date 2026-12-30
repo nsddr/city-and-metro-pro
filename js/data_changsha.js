@@ -77,19 +77,19 @@
   }));
   const hubs = sites.filter(s => s.kind);
   // 地标建筑用真实名称与真实位置（OSM 公园、校园、火车站中心）；地铁站名不得直接当作建筑地标。
-  // 五一广场等广场、商业街区和场馆是开放公共场所，不是受保护建筑，允许在其下方设站。
+  // 橘子洲、岳麓山、烈士公园、洋湖湿地公园、大王山属于受保护建筑，只允许在其下方建地下站；五一广场等广场、商业街区和场馆是开放公共场所，允许设站。
   const realBld = {
     '五一广场': { n: '五一广场', at: point(112.971748, 28.199949), public: true },
     '长沙火车站': { n: '长沙火车站', at: point(113.007626, 28.197444) },
-    '橘子洲': { n: '橘子洲', at: point(112.957333, 28.189870) },
+    '橘子洲': { n: '橘子洲', at: point(112.957333, 28.189870), underground: true },
     '湖南大学': { n: '湖南大学（主校区）', at: point(112.939253, 28.179570) },
     '中南大学': { n: '中南大学', at: point(112.932500, 28.160000) },
     '湖南工商大学': { n: '湖南工商大学', at: point(112.913340, 28.222446) },
     '长沙大学': { n: '长沙学院', at: point(113.022924, 28.249920) },
-    '烈士公园东': { n: '烈士公园', at: point(112.993749, 28.214268) },
-    '岳麓山': { n: '岳麓山', at: point(112.931487, 28.186932) },
-    '洋湖湿地': { n: '洋湖湿地公园', at: point(112.924498, 28.129664) },
-    '大王山': { n: '大王山', at: point(112.907649, 28.073370) },
+    '烈士公园东': { n: '烈士公园', at: point(112.993749, 28.214268), shore: true, underground: true },
+    '岳麓山': { n: '岳麓山', at: point(112.931487, 28.186932), underground: true },
+    '洋湖湿地': { n: '洋湖湿地公园', at: point(112.924498, 28.129664), underground: true },
+    '大王山': { n: '大王山', at: point(112.907649, 28.073370), underground: true },
   };
   const terminal = open => Array.isArray(open) ? open[0] + (open[1] - 1) / 12 : open;
   const events = [
@@ -136,9 +136,10 @@
       const b = realBld[name];
       const lmKind = kind === 'air' ? 'airport' : kind === 'uni' ? 'campus' : kind;
       const publicPlace = b ? !!b.public : kind === 'cbd' || kind === 'shop' || kind === 'venue';
+      const undergroundPlace = (b && !!b.underground) || kind === 'air';
       return {
         id: 'changsha-hub-' + i, name: b ? b.n : name, x: b ? b.at[0] : x, y: b ? b.at[1] : y, year: terminal(open),
-        kind: lmKind, ...(publicPlace ? { buildable: true } : {}), w: kind === 'air' ? 300 : 175, d: 100, h: 18,
+        kind: lmKind, ...(publicPlace ? { buildable: true } : undergroundPlace ? { buildable: 'underground' } : {}), ...(b && b.shore ? { shore: true } : {}), w: kind === 'air' ? 300 : 175, d: 100, h: 18,
       };
     }),
     facilities: [

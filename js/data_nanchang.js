@@ -83,7 +83,7 @@
   }));
   const hubs = sites.filter(s => s.kind);
   // 地标建筑用真实名称与真实位置（OSM 建筑/街区/校园中心）；地铁站名不得直接当作建筑地标。
-  // 八一广场与滕王阁属于受保护建筑，只能在其下方建地下站；其余广场、商业街区、体育场馆和博览中心为开放公共场所。
+  // 八一广场、滕王阁、绳金塔和昌北机场属于受保护建筑，只能在其下方建地下站；其余广场、商业街区、体育场馆和博览中心为开放公共场所。
   const realBld = {
     '师大南路': { n: '江西师范大学科学技术学院', at: point(115.91829, 28.68040) },
     '瑶湖西': { n: '江西师范大学（瑶湖校区）', at: point(116.02611, 28.68219) },
@@ -91,7 +91,7 @@
     '滕王阁': { n: '滕王阁', at: point(115.875643, 28.684037), shore: true, underground: true },
     '万寿宫': { n: '万寿宫历史文化街区', at: point(115.881968, 28.677362), public: true },
     '秋水广场': { n: '秋水广场', at: point(115.854724, 28.684554), public: true },
-    '绳金塔': { n: '绳金塔', at: point(115.894950, 28.664269) },
+    '绳金塔': { n: '绳金塔', at: point(115.894950, 28.664269), underground: true },
     '奥体中心': { n: '江西省奥林匹克体育中心', at: point(116.025030, 28.673625), public: true },
     '国体中心': { n: '南昌国际体育中心', at: point(115.816048, 28.625849), public: true },
     '国博': { n: '南昌绿地国际博览中心', at: point(115.789812, 28.607631), public: true },
@@ -142,7 +142,7 @@
       const b = realBld[name];
       const lmKind = kind === 'air' ? 'airport' : kind === 'uni' ? 'campus' : kind;
       const publicPlace = b ? !!b.public : kind === 'cbd' || kind === 'shop' || kind === 'venue';
-      const undergroundPlace = b && !!b.underground;
+      const undergroundPlace = (b && !!b.underground) || kind === 'air';
       return {
         id: 'nanchang-hub-' + i, name: b ? b.n : name, x: b ? b.at[0] : x, y: b ? b.at[1] : y, year: terminal(open),
         kind: lmKind, ...(publicPlace ? { buildable: true } : undergroundPlace ? { buildable: 'underground' } : {}), ...(b && b.shore ? { shore: true } : {}), w: kind === 'air' ? 300 : 175, d: 100, h: 18,

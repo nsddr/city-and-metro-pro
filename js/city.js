@@ -1457,7 +1457,7 @@
     const lm = D.landmarks[k];
     for (const c of this.landmarkCells(lm)) {
       if (cells && !cells.has(c)) continue;
-      if (this.lu[c] === LU.WATER) continue;
+      if (this.lu[c] === LU.WATER && !lm.shore) continue;
       this.protectedId[c] = k + 1;
       // 校园：保留为学校与机构用地（照常生成校舍与人口），只受保护
       if (lm.kind === 'campus') { this.lu[c] = LU.INST; this.plan[c] = LU.INST; this.street[c] = 1; this.dirty.add(c); continue; }

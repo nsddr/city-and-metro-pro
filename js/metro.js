@@ -1571,8 +1571,12 @@
     const onRail = opt === true || !!opt?.onRail;
     const c = city.cellAt(x, y);
     if (c < 0) return { ok: false, msg: '超出地图范围', how: '把车站移回地图内。' };
+    // 受保护建筑如果明确允许地下站，其场地内即使紧邻水面（如橘子洲、烈士公园），地下站也按受保护建筑规则处理。
+    const plm = M.protectedLm(city, c);
+    const protectedSite = !!(plm && city.inLandmarkSite(city.protectedId[c] - 1, x, y));
+    const protectedUnderground = protectedSite && plm.buildable === 'underground';
     // 按真实水域几何判断：粗水面栅格会把细河道旁的陆地算成水面，也会漏掉落在采样点之间的窄水面。
-    if (city.waterExactAt(x, y)) {
+    if (city.waterExactAt(x, y) && !(protectedUnderground && type === 'underground')) {
       const nm = city.riverNameAt(x, y);
       return { ok: false, msg: '车站不能建在水面上' + (nm === '河道' ? '' : '（' + nm + '）'), how: '把车站移到岸边；跨江请用两岸的车站之间的轨道（地下为隧道、高架为桥梁）。' };
     }
@@ -1601,8 +1605,7 @@
     }
     // 地面铁路（v1.9）：地面车站不能压在运营中的铁路上；地下与高架车站可以
     if (type === 'surface' && !onRail && city.railDist && city.railDist(x, y) < 0.3) return { ok: false, msg: '地面车站不能建在铁路上', how: '把车站移离铁路约 80 m 以上，或改为地下 / 高架车站。' };
-    const plm = M.protectedLm(city, c);
-    if (plm && city.inLandmarkSite(city.protectedId[c] - 1, x, y)) {
+    if (protectedSite) {
       if (plm.buildable === 'underground') {
         if (type !== 'underground') return { ok: false, msg: '受保护建筑「' + plm.name + '」只能建地下站', how: '把车站改为地下站（建设方式选「地下」），或移到保护建筑范围以外。' };
       } else return { ok: false, msg: '受保护建筑「' + plm.name + '」，不能设站或拆除', how: '把车站移到相邻街区，保护建筑周边仍可通过车站出入口服务。' };
