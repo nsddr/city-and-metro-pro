@@ -1,5 +1,5 @@
 # Pages deploy: rebuilt and force-pushed to gh-pages on every main push.
-# Redeploy trigger: Bayi Square and Tengwang Pavilion protected underground-station rules.
+# Redeploy trigger: all Nanchang and Changsha protected landmarks allow underground stations only.
 name: Publish GitHub Pages
 on:
   workflow_dispatch:
