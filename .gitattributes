@@ -1,0 +1,2 @@
+program/x64/城市与地铁Pro/城市与地铁Pro.exe filter=lfs diff=lfs merge=lfs -text
+program/ia32/城市与地铁Pro/城市与地铁Pro.exe filter=lfs diff=lfs merge=lfs -text

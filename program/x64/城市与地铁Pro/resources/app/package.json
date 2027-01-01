@@ -1,0 +1,14 @@
+{
+  "name": "city-and-metro-pro",
+  "productName": "城市与地铁Pro",
+  "version": "1.7.0",
+  "description": "城市与地铁Pro 桌面版（Windows / macOS 共用 Electron 22.3.27 源码，兼容 Windows 7 与 32 位系统）",
+  "main": "main.js",
+  "private": true,
+  "license": "SEE LICENSE IN THIRD_PARTY_NOTICES.txt",
+  "devDependencies": {
+    "@electron/packager": "18.3.6",
+    "electron": "22.3.27"
+  },
+  "author": "nsddr"
+}

@@ -1,0 +1,185 @@
+Third-party notices / 第三方资料与许可
+
+OpenStreetMap geographic data
+----------------------------
+Copyright: (c) OpenStreetMap contributors / © OpenStreetMap 贡献者
+Source: https://www.openstreetmap.org/
+Copyright and attribution: https://www.openstreetmap.org/copyright
+License: Open Data Commons Open Database License (ODbL) 1.0
+License URL: https://opendatacommons.org/licenses/odbl/1-0/
+Included license text: licenses/ODbL-1.0.txt
+
+js/geo_gz.js (Guangzhou–Foshan), js/geo_hz.js (Hangzhou), js/geo_hk.js (Hong Kong),
+js/geo_tk.js (Tokyo), js/geo_tp.js (Taipei), js/geo_pa.js (Paris),
+js/geo_wh.js (Wuhan), js/geo_sh.js (Shanghai), js/geo_bj.js (Beijing),
+js/geo_sz.js (Shenzhen), js/geo_ld.js (London), js/geo_ny.js (New York),
+js/geo_sg.js (Singapore), js/geo_sy.js (Sydney), js/geo_nj.js (Nanjing),
+js/geo_mi.js (Miami), js/geo_tj.js (Tianjin), js/geo_cq.js (Chongqing),
+js/geo_cd.js (Chengdu, from the Geofabrik Sichuan extract),
+js/geo_qd.js (Qingdao, from the Geofabrik China and Shandong extracts
+with additional coastline data from Overpass),
+js/geo_xm.js (Xiamen, from the
+Geofabrik China and Fujian extracts, with the Kinmen coastline from OpenFreeMap
+https://openfreemap.org/ © OpenMapTiles https://openmaptiles.org/ and © OpenStreetMap
+contributors), js/geo_se.js (Seoul), js/geo_mz.js (Macao and Zhuhai),
+js/geo_su.js (Suzhou), js/geo_be.js (Berlin), js/geo_nb.js (Ningbo),
+js/geo_xa.js (Xi'an), js/geo_changsha.js (Changsha, from the Overpass API extract),
+js/geo_nanchang.js (Nanchang, from the Overpass API extract),
+js/geo_jinan.js (Jinan, from the OSM extract used by the Shandong edition)
+and js/geo_mosike.js (Moscow, from the community edition) contain
+preprocessed OpenStreetMap geographic data, including waterways, roads,
+railways, green areas, boundaries and place names.
+That database remains available under ODbL 1.0. The game's non-commercial
+license does not add restrictions to rights already granted under ODbL.
+The distributed geographic databases can be obtained from those files in the
+repository or the deployed game; retain attribution and applicable ODbL terms.
+
+本项目预处理的 OpenStreetMap 地理数据库继续按 ODbL 1.0 提供。
+游戏的非商业使用条款不限制该数据库原许可授予的权利。
+本游戏自有代码的许可与地理数据库许可分别适用。
+
+js/geo_be.js（柏林）、js/geo_nb.js（宁波）、js/geo_xa.js（西安）、js/geo_changsha.js（长沙）、js/geo_nanchang.js（南昌）、js/geo_jinan.js（济南）、js/geo_mosike.js（莫斯科）同样基于 OpenStreetMap 地理数据预处理。
+
+OpenCC-JS / offline Simplified and Traditional Chinese display
+-----------------------------------------------------------
+Source: https://github.com/nk2028/opencc-js
+The unchanged cn2t build is included at js/vendor/opencc/cn2t.js.
+The JavaScript implementation is licensed under MIT; dictionary data also
+includes Apache-2.0 licensed material. Full notices and license texts:
+js/vendor/opencc/LICENSE.txt and js/vendor/opencc/Apache-2.0.txt.
+
+pinyin-pro 3.29.5 / offline display-name romanization
+--------------------------------------------------
+Source: https://github.com/zh-lx/pinyin-pro
+License: MIT. The unchanged UMD build is included at
+js/vendor/pinyin/pinyin-pro.js; full notice and license text:
+js/vendor/pinyin/LICENSE.txt.
+
+These third-party components keep their own licenses. The game's
+non-commercial license does not replace or restrict those licenses.
+
+Road WebAssembly kernel / Rust standard library
+---------------------------------------------
+The optional road kernel is compiled from src-sim/road.rs and falls back to
+JavaScript when unavailable. The Rust standard library is MIT OR Apache-2.0;
+full texts and bundled third-party notices are included at:
+licenses/Rust-MIT.txt
+licenses/Rust-Apache-2.0.txt
+licenses/Rust-stdlib-third-party.txt
+These components retain their respective licenses independently of the game.
+
+Xiaohongshu brand wordmark / Simple Icons
+---------------------------------------
+The Xiaohongshu path in js/icons.js is from Simple Icons (CC0 1.0 Universal).
+Icon source: https://github.com/simple-icons/simple-icons/blob/develop/icons/xiaohongshu.svg
+Brand source recorded by Simple Icons: https://pro.xiaohongshu.com
+Included license text: licenses/Simple-Icons-CC0-1.0.txt
+Adaptation: theme-dependent currentColor, cropped empty viewBox margins;
+the original path and proportions are unchanged. Bundled locally; no CDN requests.
+Brand names and marks remain the property of their respective owners.
+
+Three.js
+--------
+Copyright (c) 2010-2024 Three.js Authors
+Source: https://threejs.org/ (npm package three@0.170.0)
+License: MIT
+Included license: js/vendor/three/LICENSE.txt
+Used by the 3D view / 用于三维视图。js/vendor/three/three.min.js is the official
+build/three.module.min.js wrapped as a classic script; its export list is
+exposed as window.THREE and the code is otherwise unchanged.
+
+Community map data (Berlin, Ningbo, Xi'an)
+------------------------------------------
+The Berlin, Ningbo and Xi'an maps (js/geo_be.js, js/data_be.js, js/geo_nb.js,
+js/data_nb.js, js/geo_xa.js, js/data_xa.js) are adapted from the community mod
+"city-and-metro-starry" by starrysky1418
+(https://github.com/starrysky1418/city-and-metro-starry), which is itself based
+on VinsonFung's City and Metro. They are distributed under the same
+non-commercial terms as the original; the geographic databases remain under
+ODbL 1.0. The original copyright and attribution are retained.
+
+柏林、宁波、西安三张地图的数据改编自 starrysky1418 的社区修改版
+「city-and-metro-starry」（https://github.com/starrysky1418/city-and-metro-starry，
+基于 VinsonFung《城市与地铁》）。这些地图沿用原版的非商业使用条款，
+其中的地理数据库继续按 ODbL 1.0 提供，原版版权与署名保持不变。
+
+Community map data (Jinan)
+--------------------------
+The Jinan map (js/geo_jinan.js, js/data_jinan.js) is ported from the Shandong
+edition "shandong-metro" by AzureHanChen
+(https://github.com/AzureHanChen/shandong-metro), which is a non-commercial mod
+based on VinsonFung's City and Metro. Map and model IDs were renamed to the
+full-pinyin `jinan` convention for this project. The map keeps the original
+non-commercial terms, and its geographic database remains under ODbL 1.0. The
+original copyright and attribution are retained.
+
+济南地图（js/geo_jinan.js、js/data_jinan.js）移植自 AzureHanChen 的山东专题版
+「shandong-metro」（https://github.com/AzureHanChen/shandong-metro，基于
+VinsonFung《城市与地铁》的非商业修改版）。本项目按既有约定将地图、地标与车型 ID
+统一改为全拼 `jinan` 体系。地图沿用原版非商业使用条款，地理数据库继续按 ODbL 1.0
+提供，原版版权与署名保持不变。
+
+
+Community map data (Moscow)
+---------------------------
+The Moscow map (js/geo_mosike.js, js/data_mosike.js) is ported from the community
+mod "city-and-metro-community" by zenzenzense520-bit
+(https://github.com/zenzenzense520-bit/city-and-metro-community), which is a
+non-commercial mod based on VinsonFung's City and Metro. Map, landmark, fleet and
+festival IDs were renamed to the full-pinyin `mosike` convention for this project.
+The map keeps the original non-commercial terms, and its geographic database
+remains under ODbL 1.0. The original copyright and attribution are retained.
+
+莫斯科地图（js/geo_mosike.js、js/data_mosike.js）移植自 zenzenzense520-bit 的社区
+修改版「city-and-metro-community」（https://github.com/zenzenzense520-bit/city-and-metro-community，
+基于 VinsonFung《城市与地铁》的非商业修改版）。本项目按既有约定将地图、地标、车型与
+节日 ID 统一改为全拼 `mosike` 体系。地图沿用原版非商业使用条款，地理数据库继续按
+ODbL 1.0 提供，原版版权与署名保持不变。
+
+OpenCC-JS / offline Simplified and Traditional Chinese display
+-----------------------------------------------------------
+Source: https://github.com/nk2028/opencc-js
+The unchanged cn2t build is included at js/vendor/opencc/cn2t.js.
+The JavaScript implementation is licensed under MIT; dictionary data also
+includes Apache-2.0 licensed material. Full notices and license texts:
+js/vendor/opencc/LICENSE.txt and js/vendor/opencc/Apache-2.0.txt.
+
+pinyin-pro 3.29.5 / offline display-name romanization
+--------------------------------------------------
+Source: https://github.com/zh-lx/pinyin-pro
+License: MIT. The unchanged UMD build is included at
+js/vendor/pinyin/pinyin-pro.js; full notice and license text:
+js/vendor/pinyin/LICENSE.txt.
+
+These third-party components keep their own licenses. The game's
+non-commercial license does not replace or restrict those licenses.
+
+Road WebAssembly kernel / Rust standard library
+---------------------------------------------
+The optional road kernel is compiled from src-sim/road.rs and falls back to
+JavaScript when unavailable. The Rust standard library is MIT OR Apache-2.0;
+full texts and bundled third-party notices are included at:
+licenses/Rust-MIT.txt
+licenses/Rust-Apache-2.0.txt
+licenses/Rust-stdlib-third-party.txt
+These components retain their respective licenses independently of the game.
+
+Xiaohongshu brand wordmark / Simple Icons
+---------------------------------------
+The Xiaohongshu path in js/icons.js is from Simple Icons (CC0 1.0 Universal).
+Icon source: https://github.com/simple-icons/simple-icons/blob/develop/icons/xiaohongshu.svg
+Brand source recorded by Simple Icons: https://pro.xiaohongshu.com
+Included license text: licenses/Simple-Icons-CC0-1.0.txt
+Adaptation: theme-dependent currentColor, cropped empty viewBox margins;
+the original path and proportions are unchanged. Bundled locally; no CDN requests.
+Brand names and marks remain the property of their respective owners.
+
+Three.js
+--------
+Copyright (c) 2010-2024 Three.js Authors
+Source: https://threejs.org/ (npm package three@0.170.0)
+License: MIT
+Included license: js/vendor/three/LICENSE.txt
+Used by the 3D view / 用于三维视图。js/vendor/three/three.min.js is the official
+build/three.module.min.js wrapped as a classic script; its export list is
+exposed as window.THREE and the code is otherwise unchanged.
