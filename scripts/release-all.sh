@@ -32,13 +32,13 @@ echo '== [4/8] Package Windows and macOS Electron builds =='
 cp -a dist /tmp/repack/electron/app
 cd /tmp/repack/electron
 npm ci --no-audit --no-fund
-npx electron-packager . "城市与地铁Pro" --platform=win32 --arch=x64 --out=/tmp/out-win --overwrite --icon=build/icon.ico --app-version=1.5.0 --asar=false --prune=true
-npx electron-packager . "城市与地铁Pro" --platform=darwin --arch=arm64 --out=/tmp/out-mac --overwrite --icon=build/icon.icns --app-version=1.5.0 --asar=false --prune=true
-npx electron-packager . "城市与地铁Pro" --platform=darwin --arch=x64 --out=/tmp/out-mac --overwrite --icon=build/icon.icns --app-version=1.5.0 --asar=false --prune=true
+npx electron-packager . "城市与地铁Pro" --platform=win32 --arch=x64 --out=/tmp/out-win --overwrite --icon=build/icon.ico --app-version=1.7.0 --asar=false --prune=true
+npx electron-packager . "城市与地铁Pro" --platform=darwin --arch=arm64 --out=/tmp/out-mac --overwrite --icon=build/icon.icns --app-version=1.7.0 --asar=false --prune=true
+npx electron-packager . "城市与地铁Pro" --platform=darwin --arch=x64 --out=/tmp/out-mac --overwrite --icon=build/icon.icns --app-version=1.7.0 --asar=false --prune=true
 mkdir -p /tmp/release
-(cd /tmp/out-win && zip -qry "/tmp/release/城市与地铁Pro-v1.5.0-win32-x64.zip" "城市与地铁Pro-win32-x64")
-(cd /tmp/out-mac && zip -qry "/tmp/release/城市与地铁Pro-v1.5.0-macos-arm64.zip" "城市与地铁Pro-darwin-arm64")
-(cd /tmp/out-mac && zip -qry "/tmp/release/城市与地铁Pro-v1.5.0-macos-x64.zip" "城市与地铁Pro-darwin-x64")
+(cd /tmp/out-win && zip -qry "/tmp/release/城市与地铁Pro-v1.7.0-win32-x64.zip" "城市与地铁Pro-win32-x64")
+(cd /tmp/out-mac && zip -qry "/tmp/release/城市与地铁Pro-v1.7.0-macos-arm64.zip" "城市与地铁Pro-darwin-arm64")
+(cd /tmp/out-mac && zip -qry "/tmp/release/城市与地铁Pro-v1.7.0-macos-x64.zip" "城市与地铁Pro-darwin-x64")
 ls -lh /tmp/release
 
 echo '== [5/8] Build Android release APK with Capacitor =='
@@ -55,7 +55,7 @@ cd /tmp/android-src
 cat > package.json <<'JSON'
 {
   "name": "city-and-metro-pro-android",
-  "version": "1.5.0",
+  "version": "1.7.0",
   "private": true,
   "description": "城市与地铁Pro 安卓版（Capacitor 6 WebView 打包源码）",
   "scripts": { "sync": "cap sync android", "apk": "cd android && ./gradlew assembleRelease" },
@@ -86,8 +86,8 @@ android {
 """
 if 'keystoreProperties' not in s:
     s = s.replace('android {', props, 1)
-s = re.sub(r'versionCode \d+', 'versionCode 10500', s)
-s = re.sub(r'versionName "[^"]+"', 'versionName "1.5.0"', s)
+s = re.sub(r'versionCode \d+', 'versionCode 10700', s)
+s = re.sub(r'versionName "[^"]+"', 'versionName "1.7.0"', s)
 if 'signingConfigs' not in s:
     sign = """    signingConfigs {
         release {
@@ -118,14 +118,14 @@ cd android
 chmod +x gradlew
 ./gradlew assembleRelease --no-daemon
 mkdir -p /tmp/release
-cp app/build/outputs/apk/release/app-release.apk "/tmp/release/城市与地铁Pro-v1.5.0-android.apk"
+cp app/build/outputs/apk/release/app-release.apk "/tmp/release/城市与地铁Pro-v1.7.0-android.apk"
 ls -lh /tmp/release
 
 echo '== [6/8] Stage Android, Windows and macOS branches =='
 cd "$GITHUB_WORKSPACE"
 rm -rf /tmp/stage-android /tmp/stage-windows /tmp/stage-macos
 mkdir -p /tmp/stage-android/source /tmp/stage-windows/source/build /tmp/stage-windows/release /tmp/stage-macos/source/build /tmp/stage-macos/release
-cp "/tmp/release/城市与地铁Pro-v1.5.0-android.apk" /tmp/stage-android/
+cp "/tmp/release/城市与地铁Pro-v1.7.0-android.apk" /tmp/stage-android/
 cp /tmp/readmes/android.md /tmp/stage-android/README.md
 rsync -a --exclude='node_modules' --exclude='build' --exclude='.gradle' --exclude='keystore' --exclude='keystore.properties' --exclude='local.properties' --exclude='android/app/src/main/assets/public' --exclude='www' /tmp/android-src/ /tmp/stage-android/source/
 cp /tmp/repack/electron/main.js /tmp/stage-windows/source/
@@ -134,15 +134,15 @@ cp /tmp/repack/electron/package-lock.json /tmp/stage-windows/source/
 cp /tmp/repack/electron/build/icon.ico /tmp/stage-windows/source/build/
 cp /tmp/readmes/windows.md /tmp/stage-windows/README.md
 cd /tmp/stage-windows/release
-split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.5.0-win32-x64.zip" "城市与地铁Pro-v1.5.0-win32-x64.zip.part-"
+split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.7.0-win32-x64.zip" "城市与地铁Pro-v1.7.0-win32-x64.zip.part-"
 cat > rejoin.sh <<'EOF'
 #!/bin/sh
 set -e
-cat 城市与地铁Pro-v1.5.0-win32-x64.zip.part-* > 城市与地铁Pro-v1.5.0-win32-x64.zip
+cat 城市与地铁Pro-v1.7.0-win32-x64.zip.part-* > 城市与地铁Pro-v1.7.0-win32-x64.zip
 EOF
 cat > rejoin.ps1 <<'EOF'
-$parts = Get-ChildItem -Path . -Filter "城市与地铁Pro-v1.5.0-win32-x64.zip.part-*" | Sort-Object Name
-$out = [System.IO.File]::Create((Join-Path (Get-Location) "城市与地铁Pro-v1.5.0-win32-x64.zip"))
+$parts = Get-ChildItem -Path . -Filter "城市与地铁Pro-v1.7.0-win32-x64.zip.part-*" | Sort-Object Name
+$out = [System.IO.File]::Create((Join-Path (Get-Location) "城市与地铁Pro-v1.7.0-win32-x64.zip"))
 foreach ($p in $parts) { $b = [System.IO.File]::ReadAllBytes($p.FullName); $out.Write($b, 0, $b.Length) }
 $out.Close()
 EOF
@@ -153,17 +153,17 @@ cp /tmp/repack/electron/package-lock.json /tmp/stage-macos/source/
 cp /tmp/repack/electron/build/icon.icns /tmp/stage-macos/source/build/
 cp /tmp/readmes/macos.md /tmp/stage-macos/README.md
 cd /tmp/stage-macos/release
-split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.5.0-macos-arm64.zip" "城市与地铁Pro-v1.5.0-macos-arm64.zip.part-"
-split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.5.0-macos-x64.zip" "城市与地铁Pro-v1.5.0-macos-x64.zip.part-"
+split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.7.0-macos-arm64.zip" "城市与地铁Pro-v1.7.0-macos-arm64.zip.part-"
+split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.7.0-macos-x64.zip" "城市与地铁Pro-v1.7.0-macos-x64.zip.part-"
 cat > rejoin-arm64.sh <<'EOF'
 #!/bin/sh
 set -e
-cat 城市与地铁Pro-v1.5.0-macos-arm64.zip.part-* > 城市与地铁Pro-v1.5.0-macos-arm64.zip
+cat 城市与地铁Pro-v1.7.0-macos-arm64.zip.part-* > 城市与地铁Pro-v1.7.0-macos-arm64.zip
 EOF
 cat > rejoin-x64.sh <<'EOF'
 #!/bin/sh
 set -e
-cat 城市与地铁Pro-v1.5.0-macos-x64.zip.part-* > 城市与地铁Pro-v1.5.0-macos-x64.zip
+cat 城市与地铁Pro-v1.7.0-macos-x64.zip.part-* > 城市与地铁Pro-v1.7.0-macos-x64.zip
 EOF
 sha256sum * > SHA256SUMS.txt
 
@@ -175,7 +175,7 @@ for name in android windows macos; do
   git checkout --orphan "$name"
   rsync -a "/tmp/stage-$name/" ./
   git add -A
-  git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -q -m "V1.5.0 $name 版源码与产物（含最新网页同步）"
+  git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -q -m "V1.7.0 $name 版源码与产物（含最新网页同步）"
   git remote add origin "$URL"
   git push --force origin "HEAD:refs/heads/$name"
 done
@@ -193,12 +193,13 @@ git remote add origin "$URL"
 git push --force origin gh-pages
 cd "$GITHUB_WORKSPACE"
 mkdir -p /tmp/release-assets
-cp "/tmp/release/城市与地铁Pro-v1.5.0-android.apk" /tmp/release-assets/
-cp "/tmp/release/城市与地铁Pro-v1.5.0-win32-x64.zip" /tmp/release-assets/
-cp "/tmp/release/城市与地铁Pro-v1.5.0-macos-arm64.zip" /tmp/release-assets/
-cp "/tmp/release/城市与地铁Pro-v1.5.0-macos-x64.zip" /tmp/release-assets/
+cp "/tmp/release/城市与地铁Pro-v1.7.0-android.apk" /tmp/release-assets/
+cp "/tmp/release/城市与地铁Pro-v1.7.0-win32-x64.zip" /tmp/release-assets/
+cp "/tmp/release/城市与地铁Pro-v1.7.0-macos-arm64.zip" /tmp/release-assets/
+cp "/tmp/release/城市与地铁Pro-v1.7.0-macos-x64.zip" /tmp/release-assets/
 (cd /tmp/release-assets && sha256sum * > SHA256SUMS.txt)
-if gh release view v1.5.0 >/dev/null 2>&1; then
-  gh release upload v1.5.0 /tmp/release-assets/* --clobber || true
+if ! gh release view v1.7.0 >/dev/null 2>&1; then
+  gh release create v1.7.0 --target main --title "城市与地铁Pro V1.7.0" --notes "同步原版V3.7；优化游戏。" || true
 fi
+gh release upload v1.7.0 /tmp/release-assets/* --clobber || true
 echo 'ALL DONE'
