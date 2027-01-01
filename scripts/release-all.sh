@@ -21,12 +21,11 @@ git show origin/windows:source/package.json > /tmp/repack/electron/package.json
 git show origin/windows:source/package-lock.json > /tmp/repack/electron/package-lock.json
 git show origin/windows:source/build/icon.ico > /tmp/repack/electron/build/icon.ico
 git show origin/macos:source/build/icon.icns > /tmp/repack/electron/build/icon.icns
-git show origin/windows:README.md > /tmp/readmes/windows.md
-git show origin/macos:README.md > /tmp/readmes/macos.md
-git show origin/android:README.md > /tmp/readmes/android.md
 
 echo '== [3/8] Install packaging tools =='
-(sudo apt-get update -qq && sudo apt-get install -y -qq zip) || true
+(sudo apt-get update -qq && sudo apt-get install -y -qq zip git-lfs) || true
+git lfs version >/dev/null 2>&1 || true
+git lfs install --skip-repo || true
 
 echo '== [4/8] Package Windows and macOS Electron builds =='
 cp -a dist /tmp/repack/electron/app
@@ -124,48 +123,87 @@ ls -lh /tmp/release
 echo '== [6/8] Stage Android, Windows and macOS branches =='
 cd "$GITHUB_WORKSPACE"
 rm -rf /tmp/stage-android /tmp/stage-windows /tmp/stage-macos
-mkdir -p /tmp/stage-android/source /tmp/stage-windows/source/build /tmp/stage-windows/release /tmp/stage-macos/source/build /tmp/stage-macos/release
+mkdir -p /tmp/stage-android/source /tmp/stage-windows/source/build /tmp/stage-windows/program /tmp/stage-macos/source/build /tmp/stage-macos/program/arm64 /tmp/stage-macos/program/x64
+cat > /tmp/readmes/android.md <<'EOF'
+# 城市与地铁Pro · 安卓版（V1.7.0）
+
+本分支保存安卓版打包源码与已构建的签名 APK；网页版源码在 `main` 分支。
+
+## 直接安装
+
+- `城市与地铁Pro-v1.7.0-android.apk`：V1.7.0 正式版（versionCode 10700 / versionName 1.7.0）。
+- 校验值见 `SHA256SUMS.txt`。安装时如提示“未知来源”，允许浏览器或文件管理器安装即可；要求 Android 5.1（API 22）及以上。
+- 本次 APK 使用构建流程生成的发布密钥签名。以后重新打包升级时请使用同一签名密钥，否则需要先卸载旧版。
+
+## 目录
+
+- `source/`：Capacitor 6.2.4 安卓工程源码（`android/`、`package.json`、`capacitor.config.json`）。
+
+## 从源码重新打包
+
+环境：Node.js 20+、JDK 17、Android SDK Platform 34、Build-Tools 34.0.0。先在 `main` 分支运行 `node scripts/build.mjs`，把 `dist` 复制为 `source/www`，再执行 `npx cap sync android` 和 `cd android && ./gradlew assembleRelease`。
+EOF
+cat > /tmp/readmes/windows.md <<'EOF'
+# 城市与地铁Pro · Windows 版（V1.7.0）
+
+本分支直接保存 Windows 版 Electron 程序目录（exe + DLL + resources + locales）。网页版源码在 `main` 分支；完整安装包在 Releases 页面（v1.7.0）。
+
+## 直接运行
+
+进入 `program/城市与地铁Pro/`，双击 `城市与地铁Pro.exe` 启动。
+
+- `城市与地铁Pro.exe` 需要同目录下的 `*.dll`、`resources/`、`locales/` 一起使用，请勿单独移动 exe。
+- 免安装版，系统要求 Windows 10/11 x64；未做商业签名，SmartScreen 提示时选择“更多信息 → 仍要运行”。
+- 体积较大的 `城市与地铁Pro.exe` 通过 Git LFS 存储；在网页上点击下载按钮即可获取完整文件，命令行可用 `git lfs pull`。
+- 校验值见 `SHA256SUMS.txt`。
+
+## 目录
+
+- `program/城市与地铁Pro/`：可直接运行的程序目录（exe + DLL）。
+- `source/`：Electron 桌面壳源码（`main.js`、`package.json`、`package-lock.json`、`build/icon.ico`）。构建时把 `main` 分支的 `dist` 复制为 `source/app`。
+- `release/`：无（完整 zip 在 Releases）。
+EOF
+cat > /tmp/readmes/macos.md <<'EOF'
+# 城市与地铁Pro · macOS 版（V1.7.0）
+
+本分支直接保存 macOS App 程序目录（`.app`，Apple Silicon 与 Intel 各一份）。网页版源码在 `main` 分支；完整安装包在 Releases 页面（v1.7.0）。
+
+## 直接运行
+
+- Apple Silicon：打开 `program/arm64/城市与地铁Pro.app`。
+- Intel：打开 `program/x64/城市与地铁Pro.app`。
+- 首次打开若提示“无法验证开发者”：右键 App → 打开，或执行 `xattr -dr com.apple.quarantine "城市与地铁Pro.app"`。
+- 系统要求 macOS 11 及以上；未使用 Apple Developer ID 签名/公证。
+- 体积较大的 Electron Framework 通过 Git LFS 存储；在网页上点击下载按钮即可获取完整文件，命令行可用 `git lfs pull`。
+- 校验值见 `SHA256SUMS.txt`。
+
+## 目录
+
+- `program/arm64/城市与地铁Pro.app`：Apple Silicon 程序。
+- `program/x64/城市与地铁Pro.app`：Intel 程序。
+- `source/`：Electron 桌面壳源码（`main.js`、`package.json`、`package-lock.json`、`build/icon.icns`）。构建时把 `main` 分支的 `dist` 复制为 `source/app`。
+EOF
 cp "/tmp/release/城市与地铁Pro-v1.7.0-android.apk" /tmp/stage-android/
 cp /tmp/readmes/android.md /tmp/stage-android/README.md
 rsync -a --exclude='node_modules' --exclude='build' --exclude='.gradle' --exclude='keystore' --exclude='keystore.properties' --exclude='local.properties' --exclude='android/app/src/main/assets/public' --exclude='www' /tmp/android-src/ /tmp/stage-android/source/
+(cd /tmp/stage-android && sha256sum *.apk > SHA256SUMS.txt)
+
 cp /tmp/repack/electron/main.js /tmp/stage-windows/source/
 cp /tmp/repack/electron/package.json /tmp/stage-windows/source/
 cp /tmp/repack/electron/package-lock.json /tmp/stage-windows/source/
 cp /tmp/repack/electron/build/icon.ico /tmp/stage-windows/source/build/
 cp /tmp/readmes/windows.md /tmp/stage-windows/README.md
-cd /tmp/stage-windows/release
-split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.7.0-win32-x64.zip" "城市与地铁Pro-v1.7.0-win32-x64.zip.part-"
-cat > rejoin.sh <<'EOF'
-#!/bin/sh
-set -e
-cat 城市与地铁Pro-v1.7.0-win32-x64.zip.part-* > 城市与地铁Pro-v1.7.0-win32-x64.zip
-EOF
-cat > rejoin.ps1 <<'EOF'
-$parts = Get-ChildItem -Path . -Filter "城市与地铁Pro-v1.7.0-win32-x64.zip.part-*" | Sort-Object Name
-$out = [System.IO.File]::Create((Join-Path (Get-Location) "城市与地铁Pro-v1.7.0-win32-x64.zip"))
-foreach ($p in $parts) { $b = [System.IO.File]::ReadAllBytes($p.FullName); $out.Write($b, 0, $b.Length) }
-$out.Close()
-EOF
-sha256sum * > SHA256SUMS.txt
+rsync -a "/tmp/out-win/城市与地铁Pro-win32-x64/" "/tmp/stage-windows/program/城市与地铁Pro/"
+(cd /tmp/stage-windows && find program -type f -exec sha256sum {} + > SHA256SUMS.txt)
+
 cp /tmp/repack/electron/main.js /tmp/stage-macos/source/
 cp /tmp/repack/electron/package.json /tmp/stage-macos/source/
 cp /tmp/repack/electron/package-lock.json /tmp/stage-macos/source/
 cp /tmp/repack/electron/build/icon.icns /tmp/stage-macos/source/build/
 cp /tmp/readmes/macos.md /tmp/stage-macos/README.md
-cd /tmp/stage-macos/release
-split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.7.0-macos-arm64.zip" "城市与地铁Pro-v1.7.0-macos-arm64.zip.part-"
-split -b 94371840 -d -a 2 "/tmp/release/城市与地铁Pro-v1.7.0-macos-x64.zip" "城市与地铁Pro-v1.7.0-macos-x64.zip.part-"
-cat > rejoin-arm64.sh <<'EOF'
-#!/bin/sh
-set -e
-cat 城市与地铁Pro-v1.7.0-macos-arm64.zip.part-* > 城市与地铁Pro-v1.7.0-macos-arm64.zip
-EOF
-cat > rejoin-x64.sh <<'EOF'
-#!/bin/sh
-set -e
-cat 城市与地铁Pro-v1.7.0-macos-x64.zip.part-* > 城市与地铁Pro-v1.7.0-macos-x64.zip
-EOF
-sha256sum * > SHA256SUMS.txt
+rsync -a "/tmp/out-mac/城市与地铁Pro-darwin-arm64/城市与地铁Pro.app" "/tmp/stage-macos/program/arm64/"
+rsync -a "/tmp/out-mac/城市与地铁Pro-darwin-x64/城市与地铁Pro.app" "/tmp/stage-macos/program/x64/"
+(cd /tmp/stage-macos && find program -type f -exec sha256sum {} + > SHA256SUMS.txt)
 
 echo '== [7/8] Push Android, Windows and macOS branches =='
 URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -173,9 +211,15 @@ for name in android windows macos; do
   rm -rf "/tmp/branch-$name" && mkdir -p "/tmp/branch-$name" && cd "/tmp/branch-$name"
   git init -q
   git checkout --orphan "$name"
+  git lfs install --local >/dev/null 2>&1 || true
   rsync -a "/tmp/stage-$name/" ./
+  if [ "$name" != "android" ]; then
+    find . -type f -size +90M -printf '%P\n' | while IFS= read -r f; do
+      git lfs track "$f" >/dev/null
+    done
+  fi
   git add -A
-  git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -q -m "V1.7.0 $name 版源码与产物（含最新网页同步）"
+  git -c user.name='github-actions[bot]' -c user.email='github-actions[bot]@users.noreply.github.com' commit -q -m "V1.7.0 $name 版源码与产物（exe+DLL / APP）"
   git remote add origin "$URL"
   git push --force origin "HEAD:refs/heads/$name"
 done

@@ -190,7 +190,7 @@ Hong Kong, London, Paris, Singapore, and Sydney gain light rail or trams in thei
 
 ## Running and saving
 
-The source repository is at [https://atomgit.com/C5TYDolphin/city-and-metro-pro](https://atomgit.com/C5TYDolphin/city-and-metro-pro) and can be played directly in desktop Chrome, Edge, or Firefox. You can also download this repository and open `index.html` in a desktop browser without installing dependencies or building the project. Windows, Android, and macOS programs are available from the repository's `windows`, `android`, and `macos` branches or Releases. To publish your own copy, run `node scripts/build.mjs` and deploy only the generated `dist/` folder, which contains the game and required notices without development scripts or documentation.
+The source repository is at [GitHub](https://github.com/nsddr/city-and-metro-pro), with a backup repository on [AtomGit](https://atomgit.com/C5TYDolphin/city-and-metro-pro), and can be played directly in desktop Chrome, Edge, or Firefox. You can also download this repository and open `index.html` in a desktop browser without installing dependencies or building the project. Windows, Android, and macOS programs are available from the repository's `windows`, `android`, and `macos` branches or Releases. To publish your own copy, run `node scripts/build.mjs` and deploy only the generated `dist/` folder, which contains the game and required notices without development scripts or documentation.
 
 Progress and settings are stored in your current browser; no account is needed. Autosaves, manual saves, save renaming, and JSON import/export are supported. Export a backup before changing computers, browsers, or website addresses. Unconfirmed construction drafts are not saved.
 

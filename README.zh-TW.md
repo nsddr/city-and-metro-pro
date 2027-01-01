@@ -192,7 +192,7 @@ V1.4 新增的南昌 2010 地圖開局畫面：贛江、青山湖與老城路網
 
 ## 運行與存檔
 
-開源倉庫在 [https://atomgit.com/C5TYDolphin/city-and-metro-pro](https://atomgit.com/C5TYDolphin/city-and-metro-pro)，可直接在桌面版 Chrome、Edge 或 Firefox 中游玩。也可以下載本倉庫或在桌面瀏覽器中打開 `index.html`，無需安裝依賴或構建。Windows、Android、macOS 程序可從倉庫的 `windows`、`android`、`macos` 分支或 Releases 下載。需要自行發佈到網站時，運行 `node scripts/build.mjs`，只部署生成的 `dist/` 目錄（其中只含遊戲與許可所需文件，不含開發腳本和文檔）。
+開源倉庫在 [GitHub](https://github.com/nsddr/city-and-metro-pro)，備用倉庫在 [AtomGit](https://atomgit.com/C5TYDolphin/city-and-metro-pro)，可直接在桌面版 Chrome、Edge 或 Firefox 中游玩。也可以下載本倉庫或在桌面瀏覽器中打開 `index.html`，無需安裝依賴或構建。Windows、Android、macOS 程序可從倉庫的 `windows`、`android`、`macos` 分支或 Releases 下載。需要自行發佈到網站時，運行 `node scripts/build.mjs`，只部署生成的 `dist/` 目錄（其中只含遊戲與許可所需文件，不含開發腳本和文檔）。
 
 進度和設置保存在當前瀏覽器，無需賬號。支持自動保存、手動保存、存檔改名，以及 JSON 導入導出。更換電腦、瀏覽器或網址前，請先導出備份。未確認的建設草案不會保存。
 
