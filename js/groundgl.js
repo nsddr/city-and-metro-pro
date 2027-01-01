@@ -28,25 +28,25 @@
 
   // ---------------- 着色器 ----------------
   const POLY_VS = [
-    '#ifdef VCOL', 'attribute vec4 vcol; varying vec4 vC; varying vec2 vPlot;', '#endif',
+    'attribute vec4 vcol; varying vec4 vC; varying vec2 vPlot;',
     '#include <fog_pars_vertex>',
     'void main(){ vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;',
-    '#ifdef VCOL', ' vC = vcol; vPlot=position.xz;', '#endif',
+    ' vC = vcol; vPlot=position.xz;',
     '#include <fog_vertex>', '}'].join('\n');
   const POLY_FS = [
-    'uniform vec4 uColor; uniform float uAlpha;',
-    '#ifdef VCOL', 'varying vec4 vC;varying vec2 vPlot;uniform float uDetail;uniform sampler2D uGrain;', '#endif',
+    'uniform vec4 uColor; uniform float uAlpha; uniform float uPlot;',
+    'varying vec4 vC;varying vec2 vPlot;uniform float uDetail;uniform sampler2D uGrain;',
     '#include <fog_pars_fragment>',
     'void main(){ vec4 c = uColor;',
-    '#ifdef VCOL', ' c *= vC;',
-    '#ifdef PLOT',
+    ' c *= vC;',
+    ' if(uPlot>0.5) {',
     ' if(uDetail>0.) {',
     '   float grass = smoothstep(.019,.064,c.g-c.r);',
     '   vec3 noise=texture2D(uGrain,vPlot*.36).rgb-.5;',
     '   float tone=dot(noise,vec3(.085,.065,.062));',
     '   c.rgb *= 1.+tone*(.31+.93*grass)-grass*.036;',
     ' }',
-    '#endif', '#endif',
+    ' }',
     ' c.a *= uAlpha; if (c.a < 0.004) discard; gl_FragColor = c;',
     '#include <fog_fragment>', '}'].join('\n');
   // 水面（v3.3）：与 POLY 相同的单色填充，再叠一层很轻的流动波纹——两组斜向正弦交织，振幅约 ±2% 亮度，波长约 80–130 m；
@@ -57,13 +57,17 @@
     'void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;',
     '#include <fog_vertex>', '}'].join('\n');
   const WATER_FS = [
-    'uniform vec4 uColor; uniform float uAlpha; uniform float uTime; uniform float uRip; varying vec2 vW;',
+    'uniform vec4 uColor; uniform float uAlpha; uniform float uTime; uniform float uRip; uniform float uGreen; uniform float uDetail; uniform sampler2D uGrain; varying vec2 vW;',
     '#include <fog_pars_fragment>',
     'void main(){ vec4 c = uColor;',
-    ' float px = length(fwidth(vW)), fade = 1.0 - smoothstep(0.025, 0.07, px);',
-    ' if (fade > 0.0 && uRip > 0.0) {',
-    '  float w1 = sin(dot(vW, vec2(17.0, 9.0)) + uTime * 0.9), w2 = sin(dot(vW, vec2(-7.0, 13.0)) - uTime * 0.7 + 1.7), w3 = sin(dot(vW, vec2(11.5, -9.5)) + uTime * 0.45 + 0.6);',
-    '  c.rgb *= 1.0 + (w1 * w2 * 0.6 + w3 * 0.4) * uRip * fade; }',
+    ' if (uGreen > 0.5) {',
+    '  if (uDetail > 0.0) { vec3 m = texture2D(uGrain, vW * 0.24).rgb; float canopy = texture2D(uGrain, vec2(vW.y,-vW.x) * 0.48).g; float shade = 0.124*(m.r-0.5) + uDetail*(0.108*(canopy-0.5)+0.077*(m.b-0.5)); c.rgb *= 1.0 + shade; c.r += 0.046*(m.g-0.5); }',
+    ' } else {',
+    '  float px = length(fwidth(vW)), fade = 1.0 - smoothstep(0.025, 0.07, px);',
+    '  if (fade > 0.0 && uRip > 0.0) {',
+    '   float w1 = sin(dot(vW, vec2(17.0, 9.0)) + uTime * 0.9), w2 = sin(dot(vW, vec2(-7.0, 13.0)) - uTime * 0.7 + 1.7), w3 = sin(dot(vW, vec2(11.5, -9.5)) + uTime * 0.45 + 0.6);',
+    '   c.rgb *= 1.0 + (w1 * w2 * 0.6 + w3 * 0.4) * uRip * fade; }',
+    ' }',
     ' c.a *= uAlpha; if (c.a < 0.004) discard; gl_FragColor = c;',
     '#include <fog_fragment>', '}'].join('\n');
   // 线段实例：屏幕空间展开成胶囊；线宽（设备像素）= max(uWP × uLW, 实际宽度 / 每像素的世界长度)。vHW 为实际半宽（世界长度），
@@ -163,6 +167,7 @@
       gl_Position=projectionMatrix*mvPosition;
       #include <fog_vertex>
     }`;
+  const LOCAL_ROAD_FADE = 14;
   const PAVE_FS = `
     uniform vec4 uColor, uMedian, uRail;
     uniform float uAlpha, uNight, uRoad, uPass, uDeck, uPPC, uDetail;
@@ -182,7 +187,7 @@
       float show=smoothstep(2.2,6.0,h/px);
       float a=uAlpha*uColor.a;
       vec3 col=uColor.rgb;
-      if(uRoad<.5)a*=smoothstep(14.,20.,ppc);
+      if(uRoad<.5)a*=smoothstep(${LOCAL_ROAD_FADE}.,20.,ppc);
       float throat=smoothstep(.005,.074,endDist);
       float crossing=0.;
       if(uDetail>0. && show>0. && (vPorts.x+vPorts.y)>.5){
@@ -277,19 +282,8 @@
   // 底图：按格的地块颜色（最近点取样，格子边缘清楚）+ 山体（线性取样，边缘柔和）。全图方块是单位方块按地图尺寸缩放，本地坐标即纹理坐标
   const BASE_VS = ['varying vec2 vUv; uniform vec2 uSize;', '#include <fog_pars_vertex>',
     'void main(){ vUv = position.xz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;', '#include <fog_vertex>', '}'].join('\n');
-  // 林地、自然保护区与公园由原模板界定，在同一张小纹理上取不同尺度的林冠和草甸。
-  const GREEN_FS = [
-    'uniform vec4 uColor; uniform float uAlpha; uniform sampler2D uGrain; uniform float uDetail; varying vec2 vW;',
-    '#include <fog_pars_fragment>',
-    'void main(){ vec4 c = uColor;',
-    ' if (uDetail > 0.0) {',
-    '   vec3 m = texture2D(uGrain, vW * 0.24).rgb;',
-    '   float canopy = texture2D(uGrain, vec2(vW.y,-vW.x) * 0.48).g;',
-    '   float shade = 0.124*(m.r-0.5) + uDetail*(0.108*(canopy-0.5)+0.077*(m.b-0.5));',
-    '   c.rgb *= 1.0 + shade; c.r += 0.046*(m.g-0.5);',
-    ' }',
-    ' c.a *= uAlpha; if (c.a < 0.004) discard; gl_FragColor = c;',
-    '#include <fog_fragment>', '}'].join('\n');
+  // 林地、自然保护区与公园由原模板界定；与水面共用同一份着色器程序（uGreen 分支），减少首次进入地图的着色器编译数量。
+  const GREEN_FS = WATER_FS;
   const BASE_FS = ['uniform sampler2D uGrain; uniform float uDetail; uniform vec2 uSize; uniform sampler2D uCells; uniform sampler2D uHill; uniform float uAlpha; uniform float uHillOn; varying vec2 vUv;', '#include <fog_pars_fragment>',
     'void main(){ vec4 cell = texture2D(uCells, vUv); vec3 c = cell.rgb; float green = 1.0 - cell.a;',
     ' if (uHillOn > 0.5) { vec4 h = texture2D(uHill, vUv); c = mix(c, h.rgb, h.a); green = max(green, h.a); }',
@@ -351,6 +345,7 @@
     const T = window.THREE, g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.pos), 3));
     if (this.col) g.setAttribute('vcol', new T.BufferAttribute(new Uint8Array(this.col.map(function (v) { return Math.round(v * 255); })), 4, true));
+    else { const w = new Uint8Array(this.n * 4); w.fill(255); g.setAttribute('vcol', new T.BufferAttribute(w, 4, true)); }
     g.setIndex(this.n > 65535 ? new T.BufferAttribute(new Uint32Array(this.idx), 1) : new T.BufferAttribute(new Uint16Array(this.idx), 1));
     return g;
   };
@@ -359,6 +354,87 @@
   FanBuf.prototype.ring = function (p) { const n = p.length >> 1; if (n < 3) return; const b = this.n; for (let k = 0; k < n; k++) this.pos.push(p[2 * k], 0, p[2 * k + 1]); this.n += n; for (let k = 1; k + 1 < n; k++) this.idx.push(b, b + k, b + k + 1); };
   FanBuf.prototype.feature = function (f) { for (const r of f.rings) this.ring(r.p); };
   FanBuf.prototype.geometry = PolyBuf.prototype.geometry;
+  // 完整要素（含内环）沿地图分行写入同一份扇形索引。只保留分区的索引范围和真实边界，
+  // 跨区河湖不切开；三个模板阶段始终使用同一组范围，避免孔洞、重叠水面和边缘接缝。
+  function groundPolygons(feats, filter, tiled) {
+    const buf = new FanBuf(), bins = new Map(), span = 24;
+    for (const f of feats || []) {
+      if (filter && !filter(f)) continue;
+      const b = f.bbox;
+      if (!tiled || !b) { buf.feature(f); continue; }
+      const col = Math.floor((b[0] + b[2]) / (2 * span)), row = Math.floor((b[1] + b[3]) / (2 * span));
+      const id = row * 4096 + ((row & 1) ? -col : col);
+      let bin = bins.get(id);
+      if (!bin) bins.set(id, bin = { id, features: [] });
+      bin.features.push(f);
+    }
+    const tiles = [];
+    if (buf.n) tiles.push({ start: 0, end: buf.idx.length }); // 缺边界数据时保留
+    for (const bin of Array.from(bins.values()).sort((a,b) => a.id - b.id)) {
+      const start = buf.idx.length;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const f of bin.features) {
+        buf.feature(f);
+        const b = f.bbox;
+        x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]);
+        x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]);
+      }
+      if (buf.idx.length > start) tiles.push({ start, end: buf.idx.length, x0, y0, x1, y1 });
+    }
+    if (!buf.n) return null;
+    const geo = buf.geometry();
+    if (tiles.length > 1 && buf.idx.length > 6000) {
+      indexPolygons(tiles);
+      geo.groundTiles = tiles;
+      geo.addGroup(0, buf.idx.length, 0);
+    }
+    return geo;
+  }
+  // 每六个连续面块记录一次联合包围盒。只跳过整段都在视锥外的区域，
+  // 不重排扇形索引。跨区水面按完整范围入索引，缺边界的要素始终保留。
+  function indexPolygons(tiles) {
+    if (tiles.length < 12) return;
+    for (let i = 0; i < tiles.length;) {
+      const tile = tiles[i++];
+      if (tile.x0 == null) continue;
+      const span = tile.span = { x0:tile.x0, y0:tile.y0, x1:tile.x1, y1:tile.y1 };
+      const end = Math.min(i + 5, tiles.length);
+      while (i < end && tiles[i].x0 != null) extendBounds(span, tiles[i++]);
+      span.next = i;
+    }
+  }
+  function extendBounds(a, b) {
+    a.x0 = Math.min(a.x0, b.x0); a.y0 = Math.min(a.y0, b.y0);
+    a.x1 = Math.max(a.x1, b.x1); a.y1 = Math.max(a.y1, b.y1);
+  }
+  // 地面位于 y=0。取每个平面朝内最远的角做保守检测；留出像素宽道路和边界误差。
+  function inGroundView(planes, b, pad) {
+    for (let i = 0; i < 6; i++) {
+      const p = planes[i], x = p.normal.x, z = p.normal.z;
+      if (x * (x > 0 ? b.x1 : b.x0) + z * (z > 0 ? b.y1 : b.y0) + p.constant < -pad) return false;
+    }
+    return true;
+  }
+  // 同一扇形缓冲的连续可见区间合并提交。相邻区间间隔很小时，一并画掉比增加三次绘制更省。
+  function selectPolygons(geo, planes) {
+    const groups = geo.groups;
+    let count = 0, prev = null;
+    const tiles = geo.groundTiles;
+    for (let i = 0; i < tiles.length;) {
+      const tile = tiles[i++];
+      if (planes && tile.span && !inGroundView(planes, tile.span, .01)) { i = tile.span.next; continue; }
+      if (planes && tile.x0 != null && !inGroundView(planes, tile, .01)) continue;
+      if (prev && tile.start - prev.start - prev.count <= 1200) {
+        prev.count = tile.end - prev.start;
+        continue;
+      }
+      prev = groups[count] || (groups[count] = { start: 0, count: 0, materialIndex: 0 });
+      prev.start = tile.start;
+      prev.count = tile.end - tile.start;
+      count++;
+    }
+    groups.length = count;
+  }
   // 线：每段 (ax, ay, bx, by) + (起点沿线距离, 编号, 实际宽度)
   function LineBuf() { this.ab = []; this.x = []; }
   LineBuf.prototype.poly = function (p, key, w, closed) {
@@ -406,7 +482,7 @@
     const T = window.THREE, by = new Map(), ab = this.ab, x = this.x, n = this.count();
     for (let i = 0; i < n; i++) {
       const ax = ab[4 * i], ay = ab[4 * i + 1], bx = ab[4 * i + 2], by2 = ab[4 * i + 3], k = Math.floor((ax + bx) / 2 / size) + ',' + Math.floor((ay + by2) / 2 / size);
-      let t = by.get(k); if (!t) by.set(k, t = { ab: [], x: [], x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+      let t = by.get(k); if (!t) by.set(k, t = { cell:k, ab: [], x: [], x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
       if(this.seams) {
         if(!t.seams)t.seams=[];
         t.seams.push(this.seams[4*i],this.seams[4*i+1],this.seams[4*i+2],this.seams[4*i+3]);
@@ -416,6 +492,7 @@
     }
     this._tiles = Array.from(by.values()).map(function (t) {
       const b = new LineBuf(); b.ab = t.ab; b.x = t.x;b.seams=t.seams; const g = b.geometry();
+      g.groundTile = { cell:t.cell, x0:t.x0, y0:t.y0, x1:t.x1, y1:t.y1 };
       g.boundingSphere = new T.Sphere(new T.Vector3((t.x0 + t.x1) / 2, 0, (t.y0 + t.y1) / 2), Math.hypot(t.x1 - t.x0, t.y1 - t.y0) / 2 + 1);   // 线宽按屏幕像素，留 1 格余量
       return g;
     });
@@ -496,33 +573,34 @@
         u.uMedian={value:new T.Vector4()};u.uRail={value:new T.Vector4()};
         vs=PAVE_VS;fs=PAVE_FS;
       } else {vs=LINE_VS;fs=LINE_FS;}
-    } else if (kind === 'poly') { u = Object.assign(fogU, { uAlpha: S.uAlpha, uColor: { value: new T.Vector4(1, 1, 1, 1) } }); vs = POLY_VS; fs = POLY_FS; }
+    } else if (kind === 'poly') { u = Object.assign(fogU, { uAlpha: S.uAlpha, uColor: { value: new T.Vector4(1, 1, 1, 1) }, uPlot: { value: o.stWrite === ST.site ? 1 : 0 } }); vs = POLY_VS; fs = POLY_FS; }
     else if (kind === 'green' || kind === 'water') {
-      u = Object.assign(fogU, { uAlpha: S.uAlpha, uTime: S.uTime, uRip: S.uRip, uColor: { value: new T.Vector4(1, 1, 1, 1) } });
-      vs = WATER_VS; fs = kind === 'water' ? WATER_FS : GREEN_FS;
+      u = Object.assign(fogU, { uAlpha: S.uAlpha, uTime: S.uTime, uRip: S.uRip, uColor: { value: new T.Vector4(1, 1, 1, 1) }, uGreen: { value: kind === 'green' ? 1 : 0 } });
+      vs = WATER_VS; fs = WATER_FS;
     }
     else if (kind === 'base') { u = Object.assign(fogU, { uAlpha: S.uAlpha, uSize: { value: new T.Vector2(1, 1) }, uCells: { value: null }, uHill: { value: null }, uHillOn: { value: 0 } }); vs = BASE_VS; fs = BASE_FS; }
     else if (kind === 'lock') { u = Object.assign(fogU, { uAlpha: S.uAlpha, uSize: { value: new T.Vector2(1, 1) }, uLock: { value: null }, uFill: { value: new T.Vector4() }, uHatch: { value: new T.Vector4() } }); vs = BASE_VS; fs = LOCK_FS; }
     u.uDetail = S.uDetail; u.uGrain = S.uGrain;
     const m = new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, fog: true, transparent: false, depthTest: kind === 'base', depthWrite: kind === 'base', side: T.DoubleSide });
-    if (kind === 'poly' && o.vcol) m.defines = o.stWrite===ST.site ? {VCOL:1,PLOT:1} : {VCOL:1};
-    { m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.OneFactor; m.blendDstAlpha = T.OneMinusSrcAlphaFactor; }
+    m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.OneFactor; m.blendDstAlpha = T.OneMinusSrcAlphaFactor;
     if (o.stWrite) { m.stencilWrite = true; m.stencilRef = o.stWrite; m.stencilWriteMask = o.stWrite; m.stencilFuncMask = o.stWrite; m.stencilFunc = o.once ? T.NotEqualStencilFunc : T.AlwaysStencilFunc; m.stencilZPass = T.ReplaceStencilOp; m.stencilFail = T.KeepStencilOp; m.stencilZFail = T.ReplaceStencilOp; }
     if (o.stOnly) { m.stencilWrite = true; m.stencilRef = o.stOnly; m.stencilFuncMask = o.stOnly; m.stencilWriteMask = 0; m.stencilFunc = T.EqualStencilFunc; m.stencilZPass = T.KeepStencilOp; m.stencilFail = T.KeepStencilOp; m.stencilZFail = T.KeepStencilOp; }
     if (o.stAvoid) { m.stencilWrite = true; m.stencilRef = 0; m.stencilFuncMask = o.stAvoid; m.stencilWriteMask = 0; m.stencilFunc = T.EqualStencilFunc; m.stencilZPass = T.KeepStencilOp; }
-    m.customProgramCacheKey = function () { return 'cm-ground-' + kind + (o.channel ? '-channel' : o.vcol ? '-v' : ''); };
+    // channel 样式只在模板/混合状态上不同，着色器源码完全相同，共用同一个程序，减少首次进入地图的编译等待。
+    m.customProgramCacheKey = function () { return 'cm-ground-' + (kind === 'green' ? 'water' : kind); };
     return m;
   };
   // 一个图层：名称、绘制顺序、几何、材质（同名再次设置时替换几何、保留材质）
   GroundGL.prototype.layer = function (name, order, geo, mat) {
     let L = this.layers.get(name);
     if (L) { if (L.mesh.geometry !== geo) { const og = L.mesh.geometry; L.mesh.geometry = geo; let shared = false; this.layers.forEach(function (o) { if (o.mesh.geometry === og) shared = true; }); if (!shared) og.dispose(); } return L; }
-    const T = this.T, mesh = new T.Mesh(geo, mat);
+    const T = this.T, mesh = new T.Mesh(geo, geo.groundTiles ? [mat] : mat);
     mesh.renderOrder = order; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     L = { name: name, mesh: mesh, mat: mat }; this.layers.set(name, L); this.group.add(mesh); this.layerVer = (this.layerVer || 0) + 1;
     return L;
   };
   GroundGL.prototype.drop = function (name) {
+    if (this.layers.get(name)?.opt?.road != null) this.roadIndex = null;
     for (const n of [name, name + '#a', name + '#b']) { const L = this.layers.get(n); if (!L) continue; for (const m of L.parts || [L.mesh]) { this.group.remove(m); m.geometry.dispose(); } L.mat.dispose(); this.layers.delete(n); }   // 分块的线状图层逐块释放（共用的几何重复释放无害）
   };
   // 面状要素：模板计数（正面、背面两遍，不写颜色）+ 着色一遍（环绕数不为零处，同时把计数清零；水面另留下水面位）
@@ -554,6 +632,7 @@
   const lineLayer = function (self, name, order, buf, opt) {
     if (!buf.count()) { self.drop(name); return null; }
     const old = self.layers.get(name), mat = old ? old.mat : self.mat('line', opt), T = self.T;
+    if (opt.road != null || old?.opt?.road != null) self.roadIndex = null;
     if (old) { for (const m of old.parts || [old.mesh]) { self.group.remove(m); m.geometry.dispose(); } }
     const parts = buf.tiles(LINE_TILE).map(function (g) { const m = new T.Mesh(g, mat); m.renderOrder = order; m.frustumCulled = true; m.matrixAutoUpdate = false; m.updateMatrix(); self.group.add(m); return m; });
     const L = { name: name, mesh: parts[0], parts: parts, mat: mat, opt: opt };
@@ -563,13 +642,13 @@
 
   // ---------------- 静态几何（每座城市一次） ----------------
   GroundGL.prototype.buildStatic = function (R) {
-    const T = this.T, g = R.game, city = g.city, Geo = CM.Geo, W = city.W, H = city.H, t0 = performance.now();
+    const g = R.game, city = g.city, Geo = CM.Geo, W = city.W, H = city.H, t0 = performance.now();
     this.clear(); this.city = city; this.W = W; this.H = H;
     // 底图
     const base = this.layer('base', -100, this.unit, this.mat('base'));
     base.mesh.scale.set(W, 1, H); base.mesh.updateMatrix(); base.mat.uniforms.uSize.value.set(W, H);
     // 面状要素
-    const polys = (feats, filter) => { const b = new FanBuf(); for (const f of feats || []) if (!filter || filter(f)) b.feature(f); return b.n ? b.geometry() : null; };
+    const polys = (feats, filter) => groundPolygons(feats, filter, true);
     const sandAt = function (f) { const i = Math.floor((f.bbox[0] + f.bbox[2]) / 2), j = Math.floor((f.bbox[1] + f.bbox[3]) / 2); return i >= 0 && j >= 0 && i < W && j < H && !!city.regions[city.region[j * W + i]].sand; };
     this.fill('woods', -99, polys(Geo.view('woods')), { green: true });   // 画面用去台阶的副本（Geo.view，v3.4）
     this.fill('reserveHill', -98, polys(Geo.view('reserves'), function (f) { return !sandAt(f); }), { green: true });
@@ -673,17 +752,26 @@
     this.sig.hill = this.surfaceKey; this.sig.hillVer = city.terrainVer;
     this.groundVersion++;
     const shades = G.hill.map(function (h) { return U.hex2rgb(h); }), sandS = (G.sand || G.hill).map(function (h) { return U.hex2rgb(h); });
-    const isHill = function (i, j) { return city.lu[U.clamp(j, 0, H - 1) * W + U.clamp(i, 0, W - 1)] === LU.HILL ? 1 : 0; };
-    const data = new Uint8Array(W * H * 4); let any = false;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += isHill(i + dx, j + dy) * (dx && dy ? 0.5 : 1);
-      // 山体外的格也写入山体颜色（透明度为 0）：线性取样时边缘只淡出透明度，不混进黑色（v3.1 修复：山脚一圈灰黑色「阴影」）
-      const cover = (s + isHill(i, j) * 2) / 9;
-      const sh = city.regions[city.region[j * W + i]].sand ? sandS : shades;
-      const t = U.noise2(i * 0.18, j * 0.18, 5) * 2, k = Math.min(1, Math.floor(t)), f = t - k, a = sh[k], b = sh[k + 1], o = (j * W + i) * 4;
-      data[o] = a[0] + (b[0] - a[0]) * f; data[o + 1] = a[1] + (b[1] - a[1]) * f; data[o + 2] = a[2] + (b[2] - a[2]) * f;
-      if (cover < 0.3) continue;
-      data[o + 3] = Math.round(255 * U.clamp((cover - 0.3) / 0.45, 0, 1)); any = true;
+    let data, any = false, done = null;
+    if (CM.Wasm && CM.Wasm.hillTex) {
+      const regs = city.regions || [], sandReg = new Uint8Array(256);
+      for (let k = 0; k < regs.length && k < 256; k++) sandReg[k] = regs[k] && regs[k].sand ? 1 : 0;
+      done = CM.Wasm.hillTex(city.lu, city.region, sandReg, shades, sandS, W, H);
+    }
+    if (done) { data = done.data; any = done.any; }
+    else {
+      const isHill = function (i, j) { return city.lu[U.clamp(j, 0, H - 1) * W + U.clamp(i, 0, W - 1)] === LU.HILL ? 1 : 0; };
+      data = new Uint8Array(W * H * 4);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += isHill(i + dx, j + dy) * (dx && dy ? 0.5 : 1);
+        // 山体外的格也写入山体颜色（透明度为 0）：线性取样时边缘只淡出透明度，不混进黑色（v3.1 修复：山脚一圈灰黑色「阴影」）
+        const cover = (s + isHill(i, j) * 2) / 9;
+        const sh = city.regions[city.region[j * W + i]].sand ? sandS : shades;
+        const t = U.noise2(i * 0.18, j * 0.18, 5) * 2, k = Math.min(1, Math.floor(t)), f = t - k, a = sh[k], b = sh[k + 1], o = (j * W + i) * 4;
+        data[o] = a[0] + (b[0] - a[0]) * f; data[o + 1] = a[1] + (b[1] - a[1]) * f; data[o + 2] = a[2] + (b[2] - a[2]) * f;
+        if (cover < 0.3) continue;
+        data[o + 3] = Math.round(255 * U.clamp((cover - 0.3) / 0.45, 0, 1)); any = true;
+      }
     }
     if (this.hillTex) this.hillTex.dispose();
     this.hillTex = this.dataTex(data, W, H, true);
@@ -711,11 +799,11 @@
         L.mat.uniforms.uFlags.value=tex;L.mat.uniforms.uFlagsW.value=1024;
       }
     }
-    const rk = g.clock.y + ':' + city.lockVer + ':' + city.roadVersion;
+    const rk = g.clock.y + ':' + city.geoVer + ':' + city.lockVer + ':' + city.roadVersion;
     if (this.sig.rail !== rk) {
       this.sig.rail = rk;
       this.groundVersion++;
-      const rail = Geo.rail || [], J = Geo.railJoins ? Geo.railJoins() : [], n = rail.length + J.length, y = g.clock.y;
+      const rail = Geo.rail || [], J = Geo.railJoins ? Geo.railJoins() : [], n = rail.length + J.length, y = g.clock.y + ((g.clock.m || 1) - 1) / 12;
       const tex = this.flagTex('railTex', n, function (k) { return CM.City.railActiveAt(k < rail.length ? rail[k] : J[k - rail.length], y); });
       for (const nm of ['railCase', 'railCore', 'joinDash', 'joinCase', 'joinCore']) { const L = this.layers.get(nm); if (L) { L.mat.uniforms.uFlags.value = tex; L.mat.uniforms.uFlagsW.value = 1024; } }
     }
@@ -755,6 +843,7 @@
       if (yr < r.from || city.waterAt((r.a[0] + r.b[0]) / 2, (r.a[1] + r.b[1]) / 2)) continue;
       apron.seg(r.a[0], r.a[1], r.b[0], r.b[1], 0, 0.55); run.seg(r.a[0], r.a[1], r.b[0], r.b[1], 0, 0.24); mid.seg(r.a[0], r.a[1], r.b[0], r.b[1], 0, 0.02);
     }
+    for(const [x,y,x1,y1,w] of fm?.airside||[])apron.seg(x,y,x1,y1,0,w);
     const L1 = lineLayer(this, 'apron', -94, apron, { butt: 1 }), L2 = lineLayer(this, 'runway', -93, run, { butt: 1 }), L3 = lineLayer(this, 'runMid', -92, mid, { wp: 1, butt: 1 });
     if (L1) v4(L1.mat.uniforms.uColor, parseColor(G.apron)); if (L2) v4(L2.mat.uniforms.uColor, parseColor(G.runway));
     if (L3) { v4(L3.mat.uniforms.uColor, parseColor('#f4f4f0')); L3.mat.uniforms.uDash.value.set(0.3, 0.3, 0, 1); }
@@ -861,7 +950,7 @@
     cells.forEach(function (c) { const i = c % W, j = (c / W) | 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const e = fp.get(Math.floor((i + di * 0.4) / FPC) + ':' + Math.floor((j + dj * 0.4) / FPC)); if (e) e.stale = true; } });
   };
   GroundGL.prototype.fpBuild = function (R, ci, cj) {
-    const city = R.game.city, TH = R.th, W = city.W, H = city.H;
+    const city = R.game.city, W = city.W, H = city.H;
     const FPC = this.fpSpan, sh = new PolyBuf(false), top = new PolyBuf(true), edge = new LineBuf(), tree = new PolyBuf(false);
     const i0 = ci * FPC, j0 = cj * FPC, i1 = Math.min(W, i0 + FPC), j1 = Math.min(H, j0 + FPC);
     for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
@@ -929,6 +1018,93 @@
     this.fp = this.fpGroup = this.fpMat = this.fpKey = null;
   };
 
+  // 只在相应的通车或街区纹理变化后检查。共用几何的路缘和路面只查一次，
+  // 立体道路的临时遮挡仍由着色器处理，切换视角时不会漏画。
+  function tileHasLines(geo, flags, channel) {
+    const tile = geo.groundTile;
+    if (tile.texId !== flags.id || tile.flagsVersion !== flags.version) {
+      const keys = geo.attributes.iX.array, data = flags.image.data;
+      tile.texId = flags.id; tile.flagsVersion = flags.version;
+      tile.open = false;
+      for (let i = 1; i < keys.length; i += 3) {
+        if (data[keys[i] * 4 + channel] >= 128) { tile.open = true; break; }
+      }
+    }
+    return tile.open;
+  }
+  // 各等级道路使用同一套格网。按格汇总真实范围（包括跨格桥梁），
+  // 只保留现有几何的引用；同一路面的两遍描画共用一次可见性判断。
+  function indexRoads(layers) {
+    const bins = new Map(), shared = new Map();
+    for (const layer of layers.values()) {
+      if (layer.opt?.road == null) continue;
+      for (const mesh of layer.parts) {
+        const geo = mesh.geometry, b = geo.groundTile;
+        const prior = shared.get(geo);
+        if (prior) { prior.edge = mesh; continue; }
+        let bin = bins.get(b.cell);
+        if (!bin) {
+          bin = { x0:b.x0, y0:b.y0, x1:b.x1, y1:b.y1, roads:[], active:true };
+          bins.set(b.cell, bin);
+        } else extendBounds(bin, b);
+        const road = { mesh, edge:null, local:layer.opt.road === 0, uniforms:layer.mat.uniforms };
+        bin.roads.push(road);
+        shared.set(geo, road);
+      }
+    }
+    return Array.from(bins.values());
+  }
+  // 与原逐块判断相同。最远端的线宽留白覆盖路缘、桥影和斜接外扩。
+  function roadInView(planes, b, dx, dy, dz, near, k) {
+    const far = dz + dx * (dx < 0 ? b.x0 : b.x1) + dy * (dy < 0 ? b.y0 : b.y1);
+    return inGroundView(planes, b, .4 + 10 * Math.max(near, far) / k);
+  }
+  GroundGL.prototype.selectGround = function () {
+    const V = this.V, S = this.S, cam = V.camera;
+    // 2D 用另一台正交相机，切回平面时撤销上一次透视裁剪。
+    const planes = this.group.parent === V.gGround && cam.isPerspectiveCamera && V.frustum?.planes;
+    if (!planes && !this.clipped) return;
+    this.clipped = !!planes;
+    const eye = cam.matrixWorldInverse.elements, k = S.uRes.value.y / (2 * S.uTanH.value);
+    const dx = -eye[2], dy = -eye[10], dz = -eye[14], limit = k * S.uPPC.value * 1.001;
+    const bins = this.roadIndex || (this.roadIndex = indexRoads(this.layers));
+    for (const bin of bins) {
+      const active = !planes || roadInView(planes, bin, dx, dy, dz, cam.near, k);
+      if (!active && !bin.active) continue;
+      bin.active = active;
+      for (const road of bin.roads) {
+        let visible = active;
+        if (visible && planes) {
+          const geo = road.mesh.geometry, b = geo.groundTile;
+          const near = dz + dx * (dx < 0 ? b.x1 : b.x0) + dy * (dy < 0 ? b.y1 : b.y0);
+          const flags = road.uniforms.uFlags.value;
+          visible = !(road.local && near * LOCAL_ROAD_FADE > limit) &&
+            roadInView(planes, b, dx, dy, dz, cam.near, k) &&
+            (!flags || tileHasLines(geo, flags, road.local ? 3 : 0));
+        }
+        road.mesh.visible = visible;
+        if (road.edge) road.edge.visible = visible;
+      }
+    }
+    for (const layer of this.layers.values()) {
+      const g = layer.mesh.geometry;
+      if (g.groundTiles) {
+        if (layer.name.endsWith('#a')) selectPolygons(g, planes);
+        continue;
+      }
+      const opt = layer.opt;
+      if (!opt || !layer.parts || opt.road != null) continue;
+      const u = layer.mat.uniforms, fade = u.uFade.value.x, flags = opt.vis && u.uFlags.value;
+      if (!flags && !fade) continue;
+      for (const m of layer.parts) {
+        if (!planes) { m.visible = true; continue; }
+        const geo = m.geometry, b = geo.groundTile;
+        const near = dz + dx * (dx < 0 ? b.x1 : b.x0) + dy * (dy < 0 ? b.y1 : b.y0);
+        m.visible = !(fade && near * fade > limit) && (!flags || tileHasLines(geo, flags, opt.vis === 1 ? 3 : 0));
+      }
+    }
+  };
+
   // ---------------- 每帧 ----------------
   GroundGL.prototype.sync = function (R, alpha) {
     const city = R.game.city;
@@ -947,6 +1123,7 @@
     this.S.uNear.value = cam.near;
     this.S.uPPC.value = Math.min(pr, 1.5) / pr;
     this.S.uAlpha.value = alpha;
+    this.selectGround();
     // 水面波纹（v3.3）：白天约 ±2%、夜里约 ±3% 亮度；减少动态效果时停在一帧
     this.S.uRip.value = R.th && R.th.night ? 0.03 : 0.02;
     if (!(CM.Settings && CM.Settings.reducedMotion && CM.Settings.reducedMotion())) this.S.uTime.value = (R.time || 0) % 6283.2;

@@ -24,7 +24,12 @@
   const GF = jurisCurves(CM.DATA.juris.list);
   // 交通小区 6 格（1.5 km）：开车的出行按小区间的道路计时，小区越大，从住处到小区路网接入点的那一段少算得越多（格到小区中心平均多约 190 m，两端约 1.5 分钟），
   // 停车与取车附加分钟由 4 提高到 6。校准（实测，2015 年同一套三条线）：1 km 小区的原广州图约 75 万人次/日，本图约 76 万
-  const GF_CFG = Object.assign({}, GZ_CFG, { W: 330, H: 318, ZONE: 6, choice: Object.assign({}, GZ_CFG.choice, { carAccess: 6 }),
+  const GF_CFG = Object.assign({}, GZ_CFG, {
+      systems: { list: ['metro', 'tram'], def: 'metro',
+        metro: { name: '地铁', short: '地铁', tip: '高运量骨干线路，可建地下、地面和高架。' },
+        tram: { name: '有轨电车', short: '电车', tip: '2012 年起可在广佛两市铺设地面电车或高架段。沿街拆迁少，可在地面平交。',
+          from: 2012, carLength: 36, types: ['surface', 'elevated'], carsBySize: { S: 1, M: 1, L: 2, XL: 2 }, carCap: 280, dwell: 20, maxKmh: 60, track: { surface: .32, elevated: .65 }, station: { surface: .2, elevated: .4 }, stationOps: .3, street: .03, stopFoot: .1, level: true, minRK: .25 } },
+      W: 330, H: 318, ZONE: 6, choice: Object.assign({}, GZ_CFG.choice, { carAccess: 6 }),
     growth: Object.assign({}, GZ_CFG.growth, { popCurve: GF.pop, jobsRatio: GF.jobs }),
     economy: Object.assign({}, GZ_CFG.economy, { startFunds: 460000, grantBase: [[1990, 23000], [2000, 47000], [2010, 102000], [2020, 162000], [2050, 265000]], debtLimit: -310000 }) });
   // 出行选择参数按「发展阶段对应年份」平移并按本城货币缩放：devOffset 为广州曲线年份减本城年份，money 为本城货币相对广州曲线的倍数
@@ -75,7 +80,7 @@
       // 地图选择页：地区、一句话特色、介绍、特色卡、大事年表、难度（1–4）
       region: '中国内地', tagline: '珠江两岸、广佛两城，从第一条线开始', difficulty: 2, tags: ['双城', '无地铁开局', '越江', '一图两城'],
       intro: '1990 年的广州还没有一公里地铁，隔壁的佛山也一样。广州老城的街巷挤满公交与自行车，天河才刚刚起步，珠江新城仍是一片农田；佛山市区挤在祖庙和石湾一带，南海、顺德的专业镇遍地开花。两座城市在同一张地图上、共用一个资金账户，地铁不设市界。你要在老城与天河之间画下第一条线，再跟着两座城市一路向东、向南跨过珠江，把广佛连成一张网。',
-      features: [['bridge', '珠江与河网', '珠江和东平水道、潭洲水道把两城切成几块，越江段可以建隧道或桥梁'], ['map', '57 个片区逐年开放', '珠江新城、番禺、大学城、花都、知识城、增城、南沙与佛山新城、千灯湖按真实年份开放，新白云机场在图内'], ['building', '44 处真实地标', '中山纪念堂、广州塔、佛山祖庙、世纪莲按落成年份出现'], ['flag', '16 项历史任务', '参考广州地铁与佛山的发展需求，不要求复刻真实线路'], ['factory', '专业镇与多中心', '佛山的家电、家具、陶瓷、铝材各有自己的镇，岗位分散在几个中心']],
+      features: [['bridge', '珠江与河网', '珠江和东平水道、潭洲水道把两城切成几块，越江段可以建隧道或桥梁'], ['map', '57 个片区逐年开放', '珠江新城、番禺、大学城、花都、知识城、增城、南沙与佛山新城、千灯湖按真实年份开放，新白云机场在图内'], ['building', '44 处真实地标', '中山纪念堂、广州塔、佛山祖庙、世纪莲按落成年份出现'], ['road', '有轨电车', '2012 年起可在绘线中选择电车，沿街铺轨或架设高架段，接驳广佛两市的地铁站。'], ['factory', '专业镇与多中心', '佛山的家电、家具、陶瓷、铝材各有自己的镇，岗位分散在几个中心']],
       highlights: [[1992, '顺德、南海撤县设市'], [1996, '广州东站建成'], [2004, '新白云机场与大学城启用'], [2010, '亚运会与广佛线开通'], [2017, '佛山西站启用']],
       geo: CM.GEO, data: Object.assign({}, CM.DATA),
       cfg: GF_CFG,
@@ -104,7 +109,7 @@
   const MAGLEV_SYS = {
     name: '磁浮线', short: '磁浮', from: 2004,
     tip: '磁浮线：2004 年起可建，以高架或地面为主，需要时也能入地（如穿越机场、山体）；轨道造价约为普通高架的两倍半，车站也更贵；只能跑磁浮列车，速度可选 100 / 250 / 430 km/h；与普通线路不能共用轨道，可以在同一座车站换乘',
-    speeds: [100, 250, 430], maxKmh: 430,
+    speeds: [100, 250, 430], maxKmh: 430, defaultKmh: 100,
     carsBySize: { S: 4, M: 5, L: 6, XL: 8 }, carCap: 160, dwell: 30,
     track: { surface: 5, elevated: 2.5 }, station: { surface: 1.6, elevated: 1.6 }, stationOps: 1.4,
   };
@@ -121,10 +126,24 @@
       const key = kind + ":" + name;
       if (Object.hasOwn(corrections, key)) return corrections[key];
       if (Object.hasOwn(corrections, name)) return corrections[name];
-      const clean = name.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim();
-      return /^\p{Nd}+$/u.test(clean) ? null : clean;
+      // 绝大多数站名无需清理：先跳过正则替换与 Unicode 数字检查，减少几十万条地点的启动开销。
+      let clean = name;
+      if (/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(clean)) clean = clean.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '');
+      const first = clean.charCodeAt(0), last = clean.charCodeAt(clean.length - 1);
+      if (first <= 32 || last <= 32 || first === 0x3000 || last === 0x3000 || first === 0xa0 || last === 0xa0) clean = clean.trim();
+      const c0 = clean.charCodeAt(0);
+      if (((c0 >= 48 && c0 <= 57) || c0 > 127) && /^\p{Nd}+$/u.test(clean)) return null;
+      return clean;
     };
     const normalize = function (places, repairs) {
+      // 预先按类别和原站名建索引，重复项检查从 O(n²) 降为近似 O(n)，与原逐项比较完全等价。
+      const dup = [new Map(), new Map()];
+      for (const q of places) {
+        const qk = q[3];
+        if (!(qk <= 1)) continue;
+        let list = dup[qk].get(q[0]); if (!list) list = [], dup[qk].set(q[0], list);
+        list.push(q);
+      }
       return places.flatMap(function (p) {
         const [name, x, y, kind] = p, clean = cleanName(name, kind);
         if (clean === name) return [p];
@@ -134,7 +153,10 @@
         }
         if (!clean) return [];
         // 去掉编号或隐形字符后实为同一站时，使用已有的正式站点坐标。
-        if (places.some(function (q) { return kind <= 1 && q[0] === clean && q[3] === kind && U.dist(x, y, q[1], q[2]) < 0.6; })) return [];
+        if (kind <= 1) {
+          const same = dup[kind].get(clean);
+          if (same) for (const q of same) if (U.dist(x, y, q[1], q[2]) < 0.6) return [];
+        }
         return [[clean, x, y, kind]];
       });
     };
@@ -352,6 +374,10 @@
     }
     for (const reader of Object.values(p.voices?.follow || {})) for (const post of reader?.posts || []) {
       if (Number.isInteger(post?.at?.zone)) post.at.zone = zmap(post.at.zone);
+    }
+    for (const r of p.voices?.circle?.threads || []) {
+      const a = r?.post?.at;
+      if (Number.isInteger(a?.zone)) a.zone = zmap(a.zone);
     }
     const people = p.folks?.list;
     for (const person of Array.isArray(people) ? people : []) {
@@ -715,8 +741,7 @@
       await Promise.all(obsolete.concat(current.slice(0, -maxCached)).map(k => cache.delete(k)));
     } catch (_) { /* 低空间、隐私模式或 WebView 限制不会影响读档 */ }
   }
-  async function verified(blob, geo) {
-    const bytes = await blob.arrayBuffer();
+  async function verified(bytes, geo) {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     return 'sha256-' + btoa(String.fromCharCode(...hash)) === geo.integrity;
   }
@@ -728,15 +753,17 @@
         const hit = await optionalCache(() => cache.match(url));
         if (hit) {
           const blob = await hit.blob();
-          if (await verified(blob, geo)) return blob;
+          if (await verified(await blob.arrayBuffer(), geo)) return blob;
           await optionalCache(() => cache.delete(url));
         }
       } catch (_) { /* 缓存读取失败时直接联网 */ }
     }
     const response = await fetch(url, { signal, cache: 'force-cache', priority: idle ? 'low' : 'auto' });
     if (!response.ok) throw Error(String(response.status));
-    const blob = new Blob([await response.arrayBuffer()], { type: 'text/javascript' });
-    if (!await verified(blob, geo)) throw Error('地图校验失败');
+    // 下载的字节直接校验，避免 Blob 回读整张地图。
+    const bytes = await response.arrayBuffer();
+    if (!await verified(bytes, geo)) throw Error('地图校验失败');
+    const blob = new Blob([bytes], { type: 'text/javascript' });
     if (cache) {
       const saved = remember(cache, url, blob);
       if (idle) await optionalCache(() => saved);

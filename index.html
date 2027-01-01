@@ -6,7 +6,7 @@
   <title>城市与地铁Pro</title>
   <meta name="author" content="VinsonFung">
   <meta name="copyright" content="Copyright © 2026 VinsonFung. Non-commercial use only. All rights reserved.">
-  <meta name="description" content="城市与地铁Pro v3.6：3D 单人地铁规划与城市经营游戏，有首尔、苏州、青岛、成都、广州—佛山、北京、上海等二十六座真实城市剧本和青湾教程。支持简体中文、繁体中文和英语，桌面与手机均可游玩。">
+  <meta name="description" content="城市与地铁Pro v3.8：3D 单人地铁规划与城市经营游戏。可设计车站、规划城市发展、建设共轨与特色交通（厦门 BRT、广佛有轨电车、高速磁浮、跨座式单轨），在真实城市里规划地铁；有厦门、澳门—珠海、重庆、首尔、苏州、青岛、广州—佛山、北京、上海、长沙、南昌、济南、莫斯科等真实城市剧本和青湾教程。支持简体中文、繁体中文和英语，桌面与手机均可游玩。">
   <meta name="theme-color" content="#eaf1f7">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <script>
@@ -61,10 +61,19 @@
   </div>
   <template id="startup">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/development.css">
+  <link rel="stylesheet" href="css/mobility.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/map-shell.css">
+  <link rel="stylesheet" href="css/layers.css">
+  <link rel="stylesheet" href="css/station-studio.css">
+  <link rel="stylesheet" href="css/circle.css">
+  <link rel="stylesheet" href="css/tutorial.css">
+  <link rel="stylesheet" href="css/special-transit.css">
   <script src="js/util.js"></script>
-  <script src="js/vendor/opencc/cn2t.js"></script>
-  <script src="js/vendor/pinyin/pinyin-pro.js"></script>
-  <script src="js/locales/en.js"></script>
+  <script src="js/vendor/opencc/cn2t.js" type="application/city-metro-lazy"></script>
+  <script src="js/vendor/pinyin/pinyin-pro.js" type="application/city-metro-lazy"></script>
+  <script src="js/locales/en.js" type="application/city-metro-lazy"></script>
   <script src="js/i18n.js"></script>
   <script src="js/config.js"></script>
   <script src="js/wasm-runtime.js"></script>
@@ -72,69 +81,41 @@
   <script src="js/accessibility.js"></script>
   <script src="js/news.js"></script>
   <script src="js/legal.js"></script>
-  <script src="js/geo_gz.js" type="application/city-metro-geo"></script>
   <script src="js/geo-index.js"></script>
   <script src="js/geo.js"></script>
   <script src="js/data_gz.js"></script>
-  <script src="js/geo_shsz.js" type="application/city-metro-geo"></script>
   <script src="js/data_shsz.js"></script>
   <script src="js/data_tutorial.js"></script>
-  <script src="js/geo_hz.js" type="application/city-metro-geo"></script>
   <script src="js/map-tiles.js"></script>
   <script src="js/data_hz.js"></script>
-  <script src="js/geo_hk.js" type="application/city-metro-geo"></script>
   <script src="js/data_hk.js"></script>
-  <script src="js/geo_tk.js" type="application/city-metro-geo"></script>
   <script src="js/data_tk.js"></script>
-  <script src="js/geo_tp.js" type="application/city-metro-geo"></script>
   <script src="js/data_tp.js"></script>
-  <script src="js/geo_pa.js" type="application/city-metro-geo"></script>
   <script src="js/data_pa.js"></script>
-  <script src="js/geo_wh.js" type="application/city-metro-geo"></script>
   <script src="js/data_wh.js"></script>
-  <script src="js/geo_sh.js" type="application/city-metro-geo"></script>
   <script src="js/data_sh.js"></script>
-  <script src="js/geo_bj.js" type="application/city-metro-geo"></script>
   <script src="js/data_bj.js"></script>
-  <script src="js/geo_ld.js" type="application/city-metro-geo"></script>
   <script src="js/data_ld.js"></script>
-  <script src="js/geo_sz.js" type="application/city-metro-geo"></script>
   <script src="js/data_sz.js"></script>
-  <script src="js/geo_sg.js" type="application/city-metro-geo"></script>
   <script src="js/data_sg.js"></script>
-  <script src="js/geo_ny.js" type="application/city-metro-geo"></script>
   <script src="js/data_ny.js"></script>
-  <script src="js/geo_sy.js" type="application/city-metro-geo"></script>
   <script src="js/data_sy.js"></script>
-  <script src="js/geo_nj.js" type="application/city-metro-geo"></script>
   <script src="js/data_nj.js"></script>
-  <script src="js/geo_mi.js" type="application/city-metro-geo"></script>
   <script src="js/data_mi.js"></script>
-  <script src="js/geo_tj.js" type="application/city-metro-geo"></script>
   <script src="js/data_tj.js"></script>
-  <script src="js/geo_cq.js" type="application/city-metro-geo"></script>
   <script src="js/data_cq.js"></script>
-  <script src="js/geo_cd.js" type="application/city-metro-geo"></script>
   <script src="js/data_cd.js"></script>
-  <script src="js/geo_qd.js" type="application/city-metro-geo"></script>
   <script src="js/data_qd.js"></script>
-  <script src="js/geo_se.js" type="application/city-metro-geo"></script>
+  <script src="js/data_xm.js"></script>
+  <script src="js/data_mz.js"></script>
   <script src="js/data_se.js"></script>
-  <script src="js/geo_su.js" type="application/city-metro-geo"></script>
   <script src="js/data_su.js"></script>
-  <script src="js/geo_be.js" type="application/city-metro-geo"></script>
   <script src="js/data_be.js"></script>
-  <script src="js/geo_nb.js" type="application/city-metro-geo"></script>
   <script src="js/data_nb.js"></script>
-  <script src="js/geo_xa.js" type="application/city-metro-geo"></script>
   <script src="js/data_xa.js"></script>
-  <script src="js/geo_changsha.js" type="application/city-metro-geo"></script>
   <script src="js/data_changsha.js"></script>
-  <script src="js/geo_nanchang.js" type="application/city-metro-geo"></script>
   <script src="js/data_nanchang.js"></script>
-  <script src="js/geo_jinan.js" type="application/city-metro-geo"></script>
   <script src="js/data_jinan.js"></script>
-  <script src="js/geo_mosike.js" type="application/city-metro-geo"></script>
   <script src="js/data_mosike.js"></script>
   <script src="js/terminals.js"></script>
   <script src="js/traits.js"></script>
@@ -143,10 +124,20 @@
   <script src="js/eventfx.js"></script>
   <script src="js/data_eras.js"></script>
   <script src="js/facility.js"></script>
+  <script src="js/facility-access.js"></script>
+  <script src="js/lifemap-cn.js"></script>
+  <script src="js/lifemap-east.js"></script>
+  <script src="js/lifemap-west.js"></script>
+  <script src="js/life.js"></script>
   <script src="js/eras.js"></script>
   <script src="js/city.js"></script>
   <script src="js/metro.js"></script>
+  <script src="js/hub-sites.js"></script>
+  <script src="js/hub-links.js"></script>
+  <script src="js/station-design.js"></script>
+  <script src="js/station-flow.js"></script>
   <script src="js/road-kernel.js"></script>
+  <script src="js/mobility.js"></script>
   <script src="js/sim.js"></script>
   <script src="js/bgnet.js"></script>
   <script src="js/economy.js"></script>
@@ -156,6 +147,10 @@
   <script src="js/citylink.js"></script>
   <script src="js/simplan.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/urban.js"></script>
+  <script src="js/development-needs.js"></script>
+  <script src="js/development-stories.js"></script>
+  <script src="js/development.js"></script>
   <script src="js/milestones.js"></script>
   <script src="js/sim-stamp.js"></script>
   <script src="js/traffic-cache.js"></script>
@@ -172,13 +167,16 @@
   <script src="js/vendor/three/three.min.js"></script>
   <script src="js/models3d.js"></script>
   <script src="js/models3d-landmarks.js"></script>
+  <script src="js/landmark-index.js"></script>
+  <script src="js/landmark-loader.js"></script>
+  <script src="js/packed-landmarks.js"></script>
   <script src="js/rail-view.js"></script>
   <script src="js/actors3d.js"></script>
   <script src="js/artifact3d.js"></script>
   <script src="js/render-core.js"></script>
   <script src="js/site-walks.js"></script>
   <script src="js/sites.js"></script>
-  <script src="js/game-gpu.js"></script>
+  <script src="js/neighborhoods.js"></script>
 <script src="js/view3d.js"></script>
   <script src="js/festivals.js"></script>
   <script src="js/flights3d.js"></script>
@@ -186,11 +184,13 @@
   <script src="js/groundgl.js"></script>
   <script src="js/buildings.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/analysis.js"></script>
   <script src="js/scenery.js"></script>
   <script src="js/agents.js"></script>
   <script src="js/ferry-model.js"></script>
 <script src="js/bgtransit.js"></script>
   <script src="js/icons.js"></script>
+  <script src="js/transitions.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/keys.js"></script>
   <script src="js/grid.js"></script>
@@ -201,13 +201,19 @@
   <script src="js/screens.js"></script>
   <script src="js/sketch.js"></script>
   <script src="js/pages.js"></script>
+  <script src="js/development-ui.js"></script>
+  <script src="js/mobility-ui.js"></script>
   <script src="js/corp.js"></script>
   <script src="js/fleet.js"></script>
   <script src="js/impact.js"></script>
   <script src="js/journey.js"></script>
   <script src="js/folks.js"></script>
+  <script src="js/circle-talk.js"></script>
+  <script src="js/circle-life.js"></script>
+  <script src="js/circle.js"></script>
   <script src="js/voices.js"></script>
   <script src="js/takeover.js"></script>
+  <script src="js/special-transit.js"></script>
   <script src="js/opsapp.js"></script>
   <script src="js/todo.js"></script>
   <script src="js/stats.js"></script>
@@ -221,6 +227,48 @@
   <script src="js/v22-ui.js"></script>
   <script src="js/menubg-data.js"></script>
   <script src="js/menubg.js"></script>
+  <script src="js/workspace-ui.js"></script>
+  <script src="js/layers.js"></script>
+  <script src="js/map-shell.js"></script>
+  <script src="js/station-context.js"></script>
+  <script src="js/station-cut.js"></script>
+  <script src="js/station-approaches.js"></script>
+  <script src="js/station-scene.js"></script>
+  <script src="js/hub-view.js"></script>
+  <script src="js/station-preview.js"></script>
+  <script src="js/station-studio.js"></script>
+  <script src="js/geo_gz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_shsz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_hz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_hk.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_tk.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_tp.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_pa.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_wh.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sh.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_bj.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_ld.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sg.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_ny.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sy.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_nj.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_mi.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_tj.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_cq.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_cd.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_qd.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_xm.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_mz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_se.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_su.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_be.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_nb.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_xa.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_changsha.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_nanchang.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_jinan.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_mosike.js" type="application/city-metro-geo"></script>
   <script src="js/main.js"></script>
   </template>
   <script>
@@ -229,6 +277,7 @@
     const boot = document.getElementById('boot'), track = boot.querySelector('.boot-line');
     const label = boot.querySelector('[role=status]'), percent = boot.querySelector('output'), retry = boot.querySelector('button');
     const source = document.getElementById('startup').content;
+    const styles = [...source.querySelectorAll('link[rel=stylesheet]')];
     const files = [...source.querySelectorAll('script[src]:not([type])')];
     let lang;
     try { lang = JSON.parse(localStorage.getItem('cm1.settings') || '{}').language; } catch (_) {}
@@ -242,8 +291,8 @@
     retry.onclick = () => location.reload();
     const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     const images = ['img/logo-white.png', 'img/logo-navy.png', 'img/menu-bg-light.webp?v=d02e80db4e24f49d', 'img/menu-bg-dark.webp?v=fc4fcf2fa22dd1c2'];
-    const previews = source.querySelectorAll('script[type="application/city-metro-geo"]').length + 1;
-    let total = files.length + images.length + previews + 2; // 样式表与菜单就绪各占一项
+    const previews = 0;
+    let total = files.length + images.length + previews + 1 + styles.length; // 每份样式表及菜单就绪各计一次
     let count = 0, stopped = false, timer, imageTimer;
     let remaining = images.length + previews, ready = false;
     const phase = (cn, trad, english) => { if (!stopped) label.textContent = msg(cn, trad, english); };
@@ -310,15 +359,15 @@
         sheet.remove();
         if (second) fail(url); else style(fresh(url), true);
       };
-      sheet.onload = () => { loaded(); styled = true; start(); };
+      sheet.onload = () => { loaded(); styled++; start(); };
       document.head.appendChild(sheet);
     }
     // 先并发下载，再按依赖顺序执行。网络错误只重试缺失的文件，避免后续模块在依赖缺失时运行。
     const urls = files.map(node => node.getAttribute('src'));
     const main = urls.pop();
-    let styled = false, next = 0;
+    let styled = 0, next = 0;
     function start() {
-      if (!stopped && styled && next === urls.length) {
+      if (!stopped && styled === styles.length && next === urls.length) {
         phase('正在读取本机存档…','正在讀取本機存檔…','Reading local saves…');
         load(main, true);
       }
@@ -342,8 +391,7 @@
         const name = url.split('?')[0];
         if (name === 'js/geo-index.js') {
           phase('正在加载城市资料和预览…','正在載入城市資料和預覽…','Loading cities and previews…');
-          for (const pair of Object.values(CM.MAP_PREVIEWS)) warmImage(pair[theme], true);
-        } else if (name === 'js/maps.js') {
+          } else if (name === 'js/maps.js') {
           phase('正在加载模拟和渲染引擎…','正在載入模擬和繪圖引擎…','Loading simulation and graphics…');
         } else if (name === 'js/ui.js') {
           phase('正在加载游戏界面…','正在載入遊戲介面…','Loading interface…');
@@ -352,7 +400,7 @@
       };
       document.head.appendChild(script);
     }
-    style(source.querySelector('link').getAttribute('href'), false);
+    for (const link of styles) style(link.getAttribute('href'), false);
     for (const url of [...urls, main]) {
       const link = document.createElement('link');
       link.rel = 'preload'; link.as = 'script'; link.href = url;

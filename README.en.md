@@ -8,7 +8,7 @@ City & Metro Pro is an unofficial, non-commercial mod of City & Metro by VinsonF
 
 [Original repository](https://github.com/VinsonFung/city-and-metro) · [License](./LICENSE.txt) · [Mod author's Bilibili page](https://space.bilibili.com/3546728441580298)
 
-The current mod version is **V1.5** (based on the original web edition v3.6 engine).
+The current mod version is **V1.5** (based on the original web edition v3.8 engine).
 
 ## Mod release notes
 
@@ -57,7 +57,9 @@ Beijing, Shanghai, Taipei, New York, Paris and Sydney have larger maps and 12 ne
 
 Use the 2D / 3D button on the left or press T to switch smoothly between views. The game remembers your choice on this device. The standard map uses the menu's day and night palette with mint parks, pale blue campuses and peach shopping streets. 3D requires WebGL 2. Right-drag or drag the compass on mobile to rotate and tilt. You can also rotate with two fingers. The train shows progress as the game loads core files and map previews for the current theme. Browsing cities uses previews. Starting or loading a game requests the full map. When the connection permits, the idle menu can prefetch the city from the latest save.
 
-Under Construction at an interchange, you can pair two nearby parallel lines of the same rail system on the same level. Two island platforms halve the transfer time between those lines and raise station transfer capacity by 20%. Existing saves keep their platform layouts. Look for local festivals in 25 real-city maps, new ferry models, and new sounds for trains and track construction. Compatible devices can use WebGPU for moving traffic and compositing.
+Under Construction at an interchange, you can pair two nearby parallel lines of the same rail system on the same level. Two island platforms halve the transfer time between those lines and raise station transfer capacity by 20%. Existing saves keep their platform layouts. Local festivals, new ferry models, and new sounds for trains and track construction are included. Compatible devices can use WebGPU for moving traffic and compositing.
+
+v3.7 and v3.8 bring station design, urban development and shared tracks: plan platforms, transfer passages and entrances on a station's Construction page and inspect underground structures in 3D; press `J` for City Development to set development directions, view residents' needs, city stories and government commissions; let several lines share tracks with express and short-turn services; align campuses and attractions by their gates and airports by terminal. Xiamen and Macao–Zhuhai are added; Chongqing builds straddle-beam monorail, Xiamen builds BRT, and Guangzhou–Foshan lays trams.
 
 Press and hold, then drag to set a platform's direction and length while building stations or drawing lines. The map shows island, side and Spanish-solution platforms. Network diagrams distinguish rail systems by line style. New transfer passages can be up to 800 metres long.
 
@@ -84,15 +86,17 @@ The Moscow map is adapted from the community mod [zenzenzense520-bit/city-and-me
 
 ## What you can do
 
-- **Choose a city and era.** Twenty-nine real-city scenarios and the separate Qingwan tutorial have distinct geography, development stages, and local goals. Free Build also lets you choose a starting year and unlock construction across the map.
+- **Choose a city and era.** Thirty-two real-city scenarios and the separate Qingwan tutorial have distinct geography, development stages, and local goals. Free Build also lets you choose a starting year and unlock construction across the map.
 - **Design your network.** Build underground, surface, and elevated lines, curves, loops, branches, and multilevel interchanges. Adjust platform directions, split or merge lines, and preview or undo drafts before construction. From 2004, every city can also build maglev lines.
+- **Design stations and share tracks.** Plan platforms, transfer passages and entrances on the station Construction page and inspect underground structures in 3D. Several lines can share tracks, with express and short-turn services and a comparison against station demand plus overtaking and turnaround facilities.
 - **Run a city's metro.** Choose unlimited funds or balance construction, operations, fares, grants, and debt in financial challenges. Use ridership, congestion, walking coverage, and construction impact reports to plan your next move.
 - **Grow with the city.** New districts, airports, campuses, and attractions open over time. Historical events affect travel and the economy; complete facility-access tasks and review stage summaries and the city chronicle. Airports outside the map show direction, distance, and demand beyond the boundary; connect a line to their boundary entrance to serve them.
+- **Plan the city's development.** Press `J` to open City Development, choose a direction for the whole city or individual districts, view residents' needs, city stories and government commissions, and track up to three goals at once.
 - **Watch the city move.** Switch between the 3D city and underground views, follow trains into stations, and watch street traffic, landmarks, and night scenes. Ambient sound changes with the area on screen.
 - **Let metro shape the city.** Residents gradually develop a metro habit after stations open, while new homes and jobs cluster around the network. Compare congestion over time and inspect the metro-led development layer.
 - **Develop and decorate stations.** Add advertising and convenience stores, shopping streets, or integrated station developments for non-fare revenue. Choose station styles, theme colours, public art, and signs.
-- **Hear from passengers.** The Metro Circle shows posts, replies, and satisfaction based on your current simulation. Follow residents across months and choose from 44 local planning challenges across 22 cities.
-- **Manage trains and services.** Buy, assign and sell 140 train models unlocked by city and era, including three maglev trains from 2004, an intercity train from 2020, and local models for Seoul, Suzhou, Changsha, Nanchang, Jinan and Moscow. Schedule morning peak, daytime, evening peak and night service, with separate directions on loops. Set line speeds by rail system (100 / 250 / 430 km/h for maglev, up to 200 km/h on regular lines, up to 160 km/h for Tianjin regional rapid transit) and add express or short services.
+- **Hear from passengers.** The Metro Circle shows posts, replies, and satisfaction based on your current simulation. Follow residents across months and choose from 48 local planning challenges across several cities.
+- **Manage trains and services.** Buy, assign and sell 150 train models unlocked by city and era, including three maglev trains from 2004, an intercity train from 2020, and local models for Seoul, Suzhou, Changsha, Nanchang, Jinan and Moscow. Schedule morning peak, daytime, evening peak and night service, with separate directions on loops. Set line speeds by rail system (100 / 250 / 430 km/h for maglev, up to 200 km/h on regular lines, up to 160 km/h for Tianjin regional rapid transit) and add express or short services.
 - **Run the network in Metro Core.** Open the lower-right app for network, line, station, fleet and fare management, trends, maps and section load factors. Batch-change station sizes, commercial development and decoration. Trends follow line mergers and splits. Locate or automatically address persistent overload. Maglev fares are set separately from metro fares.
 - **Take on contracts and commercial risk.** Financial challenges unlock tenders for new-line PPP, rail-plus-property and capacity projects. Payments depend on construction and service checks. Station commerce now pays maintenance costs and follows the economic cycle; low-traffic sites can lose money.
 - **Meet compound objectives.** Tasks combine network, coverage, operations, financial or development conditions. Completing the core objective by expiry earns a partial reward. Late-opening facilities extend deadlines; closed facility subgoals are waived. Fare requirements explain what to restore. Existing tasks retain their progress.
@@ -107,7 +111,7 @@ During map loading, the city map fills the background as the logo is drawn strok
 
 ## Screenshots
 
-The four screenshots below are taken from the actual game. They show map selection, Tokyo 1950, the Changsha 3D view, and the Nanchang 2010 map, using isolated test progress without accessing player saves.
+The four screenshots below are taken from the V1.4 game. They show map selection, Tokyo 1950, the Changsha 3D view, and the Nanchang 2010 map, using isolated test progress without accessing player saves.
 
 ### Choose your city
 
@@ -159,6 +163,8 @@ The opening view of the Nanchang 2010 map added in V1.4, with the Gan River, Qin
 | Chongqing | 2000 | Build a metro and straddle-beam monorail across the mountain districts, with cableway, ferry and dated bridge and tunnel connections |
 | Chengdu | 2000 | 49 × 57 km spanning the city centre, Hi-Tech Zone, Financial City and Tianfu New Area, with intercity rail and major events |
 | Qingdao | 2000 | Jiaozhou Bay, West Coast development, summer tourism and airport relocation |
+| Xiamen | 2000 | Cross-sea commuting, Gulangyu ferries, phased reclamation and the airport relocation |
+| Macao–Zhuhai | 1990 | Two-city through services, border interchanges, Cotai reclamation and Hengqin development |
 | Seoul | 1970 | Han River crossings, Gangnam, Olympic venues and airport connections |
 | Suzhou | 2000 | Underground lines in the old town, the Industrial Park, gardens and canal towns |
 | Berlin | 1900 | German marks, small and large profiles, wartime austerity, division and the 1992 merger |
@@ -169,13 +175,13 @@ The opening view of the Nanchang 2010 map added in V1.4, with the Gan River, Qin
 | Jinan | 2000 | Start between the southern hills and the Yellow River, then expand east through the National Games boom, the high-speed rail hubs and the Yellow River north-crossing start-up zone |
 | Moscow | 1970 | Take over Line 1 and the Koltsevaya Line (Line 5) ring, extend radial lines inside and beyond the MKAD, and live through the Olympics, the ruble redenomination, MCC takeover and New Moscow development |
 
-All thirty real-city scenarios support financial challenges and Free Build, with currency, fares, and financial parameters appropriate to each city and era. You design the metro network as the city develops. Shanghai and Suzhou can be played as two separate maps (opening cross-city service at a point chosen along the shared border) or as one Shanghai–Suzhou two-city map.
+All thirty-two real-city scenarios support financial challenges and Free Build, with currency, fares, and financial parameters appropriate to each city and era. You design the metro network as the city develops. Shanghai and Suzhou can be played as two separate maps (opening cross-city service at a point chosen along the shared border) or as one Shanghai–Suzhou two-city map.
 
-Hong Kong, London, Paris, Singapore, and Sydney gain light rail or trams in their applicable eras. Tianjin unlocks regional rapid transit in 2000. Chongqing offers elevated and underground straddle-beam monorail from the start. From 2004 every city can build maglev lines (mostly elevated or at ground level, able to go underground when needed) that only carry maglev trains at 100 / 250 / 430 km/h and cannot share track with regular lines, though they can interchange at the same station; from 2020 regular lines can choose 200 km/h and buy intercity trains. Different systems can share interchange stations and use their own trains and tracks.
+Hong Kong, London, Paris, Singapore, and Sydney gain light rail or trams in their applicable eras. Tianjin unlocks regional rapid transit in 2000. Chongqing offers elevated and underground straddle-beam monorail from the start. Xiamen can build BRT from 2000 and Guangzhou–Foshan can lay trams. From 2004 every city can build maglev lines (mostly elevated or at ground level, able to go underground when needed) that only carry maglev trains at 100 / 250 / 430 km/h and cannot share track with regular lines, though they can interchange at the same station; from 2020 regular lines can choose 200 km/h and buy intercity trains. Different systems can share interchange stations and use their own trains and tracks.
 
 ## Running and saving
 
-No online website is deployed yet. Download this repository and open `index.html` in desktop Chrome, Edge, or Firefox, without installing dependencies or building the project. For deployment, run `node scripts/build.mjs` and publish only the generated `dist/` folder, which contains the game and required notices without development scripts or documentation.
+The source repository is at [https://atomgit.com/C5TYDolphin/city-and-metro-pro](https://atomgit.com/C5TYDolphin/city-and-metro-pro) and can be played directly in desktop Chrome, Edge, or Firefox. You can also download this repository and open `index.html` in a desktop browser without installing dependencies or building the project. Windows, Android, and macOS programs are available from the repository's `windows`, `android`, and `macos` branches or Releases. To publish your own copy, run `node scripts/build.mjs` and deploy only the generated `dist/` folder, which contains the game and required notices without development scripts or documentation.
 
 Progress and settings are stored in your current browser; no account is needed. Autosaves, manual saves, save renaming, and JSON import/export are supported. Export a backup before changing computers, browsers, or website addresses. Unconfirmed construction drafts are not saved.
 
@@ -199,7 +205,7 @@ Change bindings under **Settings → Controls**; in-game hints update with them.
 | Camera | Right-drag or hold `Alt` and left-drag · `Q` / `E` Rotate · `R` / `PageUp` Tilt up · `F` / `PageDown` Tilt down |
 | Views | `Home` reset to north · `End` fit the whole map · `U` Underground · `K` Network Map |
 | Layers / immersion | `Z` / `X` previous / next analysis layer · `G` grid · `Shift+G` snap to grid · `H` hide / show the interface |
-| Shortcuts | `Ctrl+F` or `/` Search · `J` Tasks · `I` Statistics · `Ctrl+S` Save · `F10` Settings |
+| Shortcuts | `Ctrl+F` or `/` Search · `J` Development · `I` Statistics · `Ctrl+S` Save · `F10` Settings |
 | Help / menu | `F1` Help; `Esc` pauses and opens the menu, or cancels / goes back in dialogs |
 
 On touchscreens, use the toolbar's "Bend" and "Waypoint" buttons while drawing lines. Pinch to zoom, drag the compass to change the view, and tap it to reset.

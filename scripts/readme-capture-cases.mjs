@@ -13,7 +13,7 @@ export async function captureReadme({E,send,until,screenshot,delay,settle,close,
  await E('CM.newGame({map:"tk",mode:"challenge",seed:19500101});true');await until('!CM.isLoading()&&CM.game?.mapId==="tk"&&!CM.game.pending',180000);await close();
  await E('CM.game.setSpeed(0);CM.R.cam.view=CM.R.cam.t=0;CM.R.cam.under=CM.R.cam.tu=0;CM.R.computeTransform();var s=CM.game.compiled.stations;CM.ui.fitBox(Math.min(...s.map(s=>s.x))-10,Math.min(...s.map(s=>s.y))-8,Math.max(...s.map(s=>s.x))+12,Math.max(...s.map(s=>s.y))+10,24);CM.ui.clearCelebrations();true');await warm();await until('!CM.R.cam.fly');
  const tokyo=await E('({map:CM.game.mapId,clock:{...CM.game.clock},stations:CM.game.compiled.stations.length,lines:Object.keys(CM.game.net.lines).length,view:CM.R.cam.t})');if(tokyo.stations!==18||tokyo.clock.y!==1950||tokyo.view!==0)throw Error('Unexpected Tokyo fixture');await settle();await screenshot('screenshot-tokyo-day');report.screenshots.push({file:'screenshot-tokyo-day.png',...tokyo});console.log('CAPTURE Tokyo 1950, 18 inherited stations');
- // V1.5: Changsha 3D view across the Xiang River, Orange Isle and Yuelu Mountain, UI hidden.
+ // V1.4: Changsha 3D view across the Xiang River, Orange Isle and Yuelu Mountain, UI hidden.
  await E('CM.endGame();CM.ui.closeScreen();CM.Settings.set("theme","light");CM.Settings.set("labels","all");CM.Settings.set("mapView","3d");true');
  await E('CM.newGame({map:"changsha",mode:"challenge",seed:20080101});true');await until('!CM.isLoading()&&CM.game?.mapId==="changsha"&&!CM.game.pending',240000);await close();
  await E('CM.game.setSpeed(0);CM.ui.clearCelebrations();CM.ui.toasts.replaceChildren();CM.R.setMapView("3d");CM.Settings.set("mapView","3d");true');await delay(1000);

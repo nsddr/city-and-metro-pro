@@ -94,7 +94,7 @@ assert.ok(!M.evaluate(mixed,g.net,city,g.clock.y).conflicts.some(x=>x.msg.includ
 assert.ok(M.evaluate(mixed,g.net,city,g.clock.y).byKind.construction > M.evaluate(light.net,g.net,city,g.clock.y).byKind.construction);
 assert.ok(M.coHost(light.net,light.ids[0],light.ids[1],'__new','lrt'));
 assert.equal(M.coHost(light.net,light.ids[0],light.ids[1],'__new','metro'),null);
-assert.equal(M.runAlong(mixed,added,light.ids[0],light.id,light.ids[1]).error,'不同制式的线路不能共用轨道，可以在同一座车站换乘');
+assert.equal(M.runAlong(mixed,added,light.ids[0],light.id,light.ids[1]).error,'不同制式的线路不能贯通，可以在同一座车站换乘');
 assert.ok(M.mergeLines(mixed,light.id,added).error);
 const split = M.splitLineAt(light.net,light.id,light.ids[1]);
 assert.equal(light.net.lines[split.lines[0]].sys,'lrt');

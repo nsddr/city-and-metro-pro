@@ -36,7 +36,24 @@
   const COST_INFL = FR_R.map(function (r, i) { return [1900 + i, r + COST_PREM]; }).concat([[2027, LONG_INFL + COST_PREM]]);
   const OPS_INFL = FR_R.map(function (r, i) { return [1900 + i, r + OPS_PREM]; }).concat([[2027, LONG_INFL + OPS_PREM]]);
   // 物价水平（1900 年 1 月 = 1）：与 economy.js 的价格指数口径相同
-  const level = function (y, prem) { let f = 1; for (let t = 1900; t < y; t++) f *= 1 + (t - 1900 < FR_R.length ? FR_R[t - 1900] : LONG_INFL) + prem; return f; };
+  const levelTables = new Map();
+  const level = function (y, prem) {
+    prem = prem || 0;
+    let arr = levelTables.get(prem);
+    if (!arr) {
+      arr = [1];
+      let f = 1;
+      for (let t = 1900; t <= 2100; t++) {
+        f *= 1 + (t - 1900 < FR_R.length ? FR_R[t - 1900] : LONG_INFL) + prem;
+        arr.push(f);
+      }
+      levelTables.set(prem, arr);
+    }
+    if (y >= 1900 && y <= 2100) return arr[y - 1900];
+    let f = arr[arr.length - 1];
+    for (let t = 2100; t < y; t++) f *= 1 + (t - 1900 < FR_R.length ? FR_R[t - 1900] : LONG_INFL) + prem;
+    return f;
+  };
   // 实际值曲线（1900 年法郎）→ 名义曲线（当年法郎，内部记账单位）
   const nominal = function (real, years, prem) { return years.map(function (y) { return [y, +(U.interp(real, y) * level(y, prem || 0)).toPrecision(4)]; }); };
   const YEARS = []; for (let y = 1900; y <= 2020; y += 2) YEARS.push(y); YEARS.push(2030, 2050);

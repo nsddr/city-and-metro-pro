@@ -10,14 +10,15 @@ for(const[,src]of(await readFile(new URL('index.html',root),'utf8')).matchAll(/<
 const C=c.CM,M=C.Metro,copy=x=>JSON.parse(JSON.stringify(x));
 C.UI=function(){};for(const src of ['settings','corp','fleet','screens'])await load('js/'+src+'.js');
 const F=C.Fleet;
-assert.equal(C.CFG.GAME_VERSION,'3.6.0');assert.ok(C.CFG.RULES_REVISION>=15);
-assert.equal(C.MAP_ORDER.length,27);assert.equal(F.MODELS.length,127);assert.ok(C.MAPS.ld&&C.Traits);
-assert.equal(C.NEWS[0].v,'1.2');
+assert.equal(C.CFG.GAME_VERSION,'3.8.0');assert.ok(C.CFG.RULES_REVISION>=15);
+assert.equal(C.MAP_ORDER.length,33);assert.equal(F.MODELS.length,150);assert.ok(C.MAPS.ld&&C.Traits);
+assert.equal(C.NEWS[0].v,'1.5');
+assert.equal(new Set(C.NEWS.map(n=>n.v)).size,C.NEWS.length);
+assert.equal(C.NEWS[0].items.length,4);
 assert.equal(C.UI.prototype.newsUnread(),true);
-for(const seen of ['1.2','1.2.0','1.2.1']){
-memory.set('cm1.newsSeen',seen);
-  assert.equal(C.UI.prototype.newsUnread(),false,seen);
-}
+memory.set('cm1.newsSeen',JSON.stringify({seen:true,seenAt:new Date().toISOString(),publishedAt:C.NEWS[0].date,version:C.NEWS[0].v}));assert.equal(C.UI.prototype.newsUnread(),false);
+memory.set('cm1.newsSeen','3.7.0');assert.equal(C.UI.prototype.newsUnread(),true);
+memory.set('cm1.newsSeen',JSON.stringify({seen:true,seenAt:'2020-01-01T00:00:00Z',publishedAt:C.NEWS[0].date,version:C.NEWS[0].v}));assert.equal(C.UI.prototype.newsUnread(),true);
 memory.set('cm1.newsSeen','3.0.5');assert.equal(C.UI.prototype.newsUnread(),true);
 memory.set('cm1.newsSeen','2.8.0');assert.equal(C.UI.prototype.newsUnread(),true);
 memory.set('cm1.newsSeen','2.4.0');assert.equal(C.UI.prototype.newsUnread(),true);
@@ -59,7 +60,7 @@ for(let y=5;y<g.city.H-5&&!sample;y++)for(let x=5;x<g.city.W-22&&!sample;x++){
 }
 assert.ok(sample);g.edit(net=>Object.assign(net,sample.net));assert.equal(g.confirmDraft().ok,true);g.model.solveNow(2);F.ensure(g);
 const line=sample.line;g.clock.y=2010;g.econ.cur.y=2010;g.model.setYear(2010);g.net.lines[line].speed=100;g.compiled=M.compile(g.net,g.city);g.model.setNetwork(g.compiled);g.model.solveNow(2);
-g.fleet.trains=[];g.fleet.ver++;g.econ.mode='challenge';g.econ.funds=1e9;
+g.fleet.trains=[];g.fleet.ver++;g.econ.mode='challenge';g.econ.income("reward",1e9-g.econ.funds);
 const fast=F.available(g.mapId,g.clock.y).find(m=>m.kmh>=100),slow=F.available(g.mapId,g.clock.y).find(m=>m.kmh<100);assert.ok(fast&&slow);
 assert.equal(F.buy(g,null,null,fast.id,4,2).ok,true);const compatible=g.fleet.trains.map(t=>t.id);
 assert.equal(F.buy(g,null,null,fast.id,8,1).ok,true);assert.equal(F.buy(g,null,null,slow.id,4,1).ok,true);
@@ -68,9 +69,9 @@ assert.deepEqual(Array.from(plan.needs.flatMap(x=>x.ids)).sort(),compatible.sort
 const cash=g.econ.funds;assert.equal(F.applyAlloc(g,plan),2);assert.equal(g.econ.funds,cash);
 const order=F.allocPlan(g),fill=F.fillCost(g,order);assert.ok(fill.cost>0);const preview=fill.cost;
 g.clock.m++;assert.equal(F.confirmAlloc(g,order,fill).stale,true);g.clock.m--;
-const capex=g.econ.capex,beforeOrder=JSON.stringify(g.fleet.trains);g.econ.capex=0;g.econ.funds=0;
+const capex=g.econ.capex,beforeOrder=JSON.stringify(g.fleet.trains);assert.equal(capex,0);g.econ.spend('ops',cash);
 assert.ok(F.confirmAlloc(g,order,fill).error);assert.equal(JSON.stringify(g.fleet.trains),beforeOrder);assert.equal(g.econ.funds,0);
-g.econ.funds=cash;g.econ.capex=capex;assert.equal(F.confirmAlloc(g,order,fill).ok,true);
+g.econ.income('reward',cash);assert.equal(F.confirmAlloc(g,order,fill).ok,true);
 assert.equal(F.confirmAlloc(g,order,fill).stale,true,'A confirmed quote may only be applied once');
 assert.ok(Math.abs(cash-g.econ.funds-preview)<1e-5);assert.equal(F.allocPlan(g).unmet,0);
 F.setMode(g,line,'manual');assert.equal(F.allocPlan(g).needs.length,0);F.setMode(g,line,'auto');
@@ -102,8 +103,7 @@ C.useMap('tutorial');
 await load('js/icons.js');
 await load('js/pages.js');
 let late = C.Game.create({mode:'challenge',tutorial:true,seed:20000101});
-late.econ.funds += 1e7;
-late.econ.cur.start += 1e7;
+late.econ.income('reward',1e7);
 F.ensure(late);
 const lateNet = M.clone(sample.net);
 lateNet.lines[sample.line].speed = 80;
@@ -116,10 +116,11 @@ assert.ok(late.fleet.autoAlloc && late.fleet.autoBuy);
 const shortage = F.allocPlan(late);
 assert.ok(shortage.unmet > 0, 'Fixture must trigger automated purchasing');
 const { funds: savedFunds, capex: savedCapex } = late.econ;
-late.econ.funds = late.econ.capex = 0;
+assert.equal(savedCapex,0);
+late.econ.spend('ops',savedFunds);
 const limited = F.autoBuy(late, shortage);
 assert.ok(limited.limited && !limited.n && !late.fleet.trains.length);
-Object.assign(late.econ, { funds: savedFunds, capex: savedCapex });
+late.econ.income('reward',savedFunds);
 const target = (months) => {
   const ym = late.ym(), closed = late.econ.ledger.length;
   const moneyBefore = late.econ.funds, countBefore = late.fleet.trains.length;
@@ -212,7 +213,11 @@ for(const id of ['wh','bj','tk']){
  const list=C.Fac.list(city);
  for(const f of list.filter(f=>f.gen)){assert.ok(!city.regions[f.gen.k].hub);assert.notEqual(city.regions[f.gen.k].open,null);assert.ok(city.landMax[city.cellAt(f.x,f.y)]>=.5);}
  if(id==='wh'){const model=new C.Model(city,{deferDemand:true});model.setYear(2024);model.buildZones();assert.equal(model.fn.reach.length,model.fn.F);assert.ok(model.fn.reach.every(d=>d>=0&&d<=1000));assert.ok(list.some(f=>f.name.includes('蔡甸')&&f.gen));}
- if(id==='bj'){if(!C.GroundSites)C.GroundSites={stationLandmark:()=>null};await load('js/render-core.js');await load('js/render.js');await load('js/scenery.js');const ctx=new Proxy({},{get:(o,k)=>o[k]||(()=>{})}),R=new C.Renderer({getContext:()=>ctx});assert.ok(R.hubModels(city,2024).some(x=>x.lm.kind==='terminal'&&x.id.startsWith('hbj_pek_')));}
+ if(id==='bj'){
+  for(const f of ['native-mesh','native-parcels','native-estates','native-sites','site-walks','sites','render-core','render','scenery'])await load('js/'+f+'.js');
+  const ctx=new Proxy({},{get:(o,k)=>o[k]||(()=>{})}),R=new C.Renderer({getContext:()=>ctx});
+  assert.ok(R.hubModels(city,2024).some(x=>x.lm.kind==='terminal'&&x.id.startsWith('hbj_pek_')));
+ }
  if(id==='tk'){const f=list.find(f=>f.id==='tk_narita');assert.ok(f?.ext);assert.equal(C.Fac.active(f,1978+3/12,city),false);assert.equal(C.Fac.active(f,1978+4/12,city),true);const p=C.Fac.portal(f);assert.ok(p.x>=0&&p.x<city.W&&p.y>=0&&p.y<city.H);}
 }
 console.log('PASS road-aware district facilities, airport exclusions, Beijing terminal and Narita opening month');

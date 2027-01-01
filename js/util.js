@@ -4,11 +4,13 @@ window.CM = window.CM || {};
 (function (CM) {
   const U = {};
 
-  U.clamp = function (v, a, b) { const w = CM.Wasm && CM.Wasm.math; return w ? w.clamp(v, a, b) : (v < a ? a : (v > b ? b : v)); };
-  U.lerp = function (a, b, t) { const w = CM.Wasm && CM.Wasm.math; return w ? w.lerp(a, b, t) : a + (b - a) * t; };
-  U.smooth = function (t) { const w = CM.Wasm && CM.Wasm.math; if (w) return w.smooth(t); t = U.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-  U.easeInOut = function (t) { const w = CM.Wasm && CM.Wasm.math; if (w) return w.easeInOut(t); t = U.clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
-  U.dist = function (ax, ay, bx, by) { const w = CM.Wasm && CM.Wasm.math; if (w) return w.dist(ax, ay, bx, by); const dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); };
+  // 这些单值数学函数在逐格/逐要素循环里调用上百万次。JS 栈内浮点运算比每次跨 JS/WASM 边界调用快得多；
+  // 批量栅格化、距离场、最短路仍走 Rust/C/WebAssembly 内核。
+  U.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  U.lerp = function (a, b, t) { return a + (b - a) * t; };
+  U.smooth = function (t) { t = U.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  U.easeInOut = function (t) { t = U.clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+  U.dist = function (ax, ay, bx, by) { const dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); };
   U.now = function () { return performance.now(); };
 
   // 历史水域只修订现有格网内的部分，不因资料范围更大而扩大地图。
@@ -34,21 +36,18 @@ window.CM = window.CM || {};
 
   // 确定性哈希随机（用于逐格的稳定随机）
   U.hash2 = function (x, y, s) {
-    const w = CM.Wasm && CM.Wasm.math; if (w) return w.hash2(x, y, s);
     let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul((s | 0) + 1, 1442695041)) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     h = h ^ (h >>> 16);
     return (h >>> 0) / 4294967296;
   };
   U.noise2 = function (x, y, seed) {
-    const w = CM.Wasm && CM.Wasm.math; if (w) return w.noise2(x, y, seed);
     const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
     const a = U.hash2(xi, yi, seed), b = U.hash2(xi + 1, yi, seed), c = U.hash2(xi, yi + 1, seed), d = U.hash2(xi + 1, yi + 1, seed);
     const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   };
   U.fbm = function (x, y, seed, oct) {
-    const w = CM.Wasm && CM.Wasm.math; if (w) return w.fbm(x, y, seed, oct || 3);
     oct = oct || 3;
     let s = 0, amp = 0.5, f = 1, n = 0;
     for (let i = 0; i < oct; i++) { s += amp * U.noise2(x * f, y * f, seed + i * 17); n += amp; amp *= 0.5; f *= 2; }
@@ -138,8 +137,6 @@ window.CM = window.CM || {};
   };
   // 点到线段距离；U._t 存参数
   U.distToSeg = function (px, py, ax, ay, bx, by) {
-    const w = CM.Wasm && CM.Wasm.math;
-    if (w) { const d = w.distToSeg(px, py, ax, ay, bx, by); U._t = w.segT(); return d; }
     const dx = bx - ax, dy = by - ay;
     const L2 = dx * dx + dy * dy;
     let t = L2 > 0 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
@@ -158,7 +155,6 @@ window.CM = window.CM || {};
     return best;
   };
   U.segIntersect = function (ax, ay, bx, by, cx, cy, dx, dy) {
-    const w = CM.Wasm && CM.Wasm.math; if (w) return w.segIntersect(ax, ay, bx, by, cx, cy, dx, dy);
     const d1x = bx - ax, d1y = by - ay, d2x = dx - cx, d2y = dy - cy;
     const den = d1x * d2y - d1y * d2x;
     if (Math.abs(den) < 1e-12) return false;
@@ -299,13 +295,16 @@ window.CM = window.CM || {};
   U.ymIndex = function (y, m) { return y * 12 + (m - 1); };
 
   // ---------- 编码 ----------
+  // 新运行时直接处理当前字节视图，旧 WebView 保留分段兼容路径。
   U.bytesToB64 = function (u8) {
+    if (typeof u8.toBase64 === 'function') return u8.toBase64();
     let s = '';
     const CH = 0x8000;
     for (let i = 0; i < u8.length; i += CH) s += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
     return btoa(s);
   };
   U.b64ToBytes = function (b64) {
+    if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(b64);
     const s = atob(b64);
     const u8 = new Uint8Array(s.length);
     for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
@@ -322,7 +321,7 @@ window.CM = window.CM || {};
     if (!T) throw new Error('未知数组类型');
     const bytes = U.b64ToBytes(o.b);
     if (bytes.length !== o.n * T.BYTES_PER_ELEMENT) throw new Error('数组长度不匹配');
-    return new T(bytes.buffer.slice(0));
+    return new T(bytes.buffer, bytes.byteOffset, o.n);
   };
   U.fnv = function (str) {
     let h = 0x811c9dc5;

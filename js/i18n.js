@@ -4,10 +4,20 @@
   const allowed=['zh-CN','zh-TW','en'],hasHan=s=>/\p{Script=Han}/u.test(s),cache=new Map(),sources=new WeakMap(),attrs=new WeakMap(),listeners=new Set();
   let language='zh-CN',traditional=null,namesReady=false,trie=null,templates=null;
   try{const s=JSON.parse(localStorage.getItem('cm1.settings')||'null');if(s&&allowed.includes(s.language))language=s.language;}catch(e){/* settings unavailable */}
-  const en=CM.I18N_EN||Object.create(null),names=new Map(),nameLengths=new Map(),missing=new Set();
-  // Per-map names (v2.9): the shared catalogue holds other cities' translated names (清塘 is New York's Fresh Pond,
-  // 南岸 London's South Bank), so on a map with its own list the current map's spelling wins, whole or inside a sentence.
-  const enMaps=CM.I18N_EN_MAP||Object.create(null),mapTries=new Map();
+  let en=CM.I18N_EN||(CM.I18N_EN=Object.create(null)),enLoaded=!!CM.I18N_EN_MAP;
+  let enMaps=CM.I18N_EN_MAP||Object.create(null);
+  let names=new Map(),nameLengths=new Map(),missing=new Set(),mapTries=new Map();
+  let loadingEn=false,loadingPy=false,loadingCc=false;
+  const scriptOnce=function(url,done){const s=document.createElement('script');s.src=url;s.async=true;s.onload=function(){s.remove();done();};s.onerror=function(){s.remove();};document.head.appendChild(s);};
+  function loadDictionaries(){
+    if(typeof document==='undefined')return;
+    if(language==='en'){
+      if(!enLoaded&&!loadingEn){loadingEn=true;scriptOnce('js/locales/en.js',function(){loadingEn=false;const loaded=CM.I18N_EN||Object.create(null);Object.assign(loaded,en);en=loaded;enMaps=CM.I18N_EN_MAP||enMaps;enLoaded=true;trie=null;templates=null;names.clear();nameLengths.clear();namesReady=false;cache.clear();mapTries.clear();if(language==='en')apply('en');});}
+      if(!window.pinyinPro&&!loadingPy){loadingPy=true;scriptOnce('js/vendor/pinyin/pinyin-pro.js',function(){loadingPy=false;names.clear();nameLengths.clear();namesReady=false;cache.clear();if(language==='en')apply('en');});}
+    }else if(language==='zh-TW'&&!window.OpenCC&&!loadingCc){
+      loadingCc=true;scriptOnce('js/vendor/opencc/cn2t.js',function(){loadingCc=false;traditional=null;cache.clear();if(language==='zh-TW')apply('zh-TW');});
+    }
+  }
   function mapNames(){const id=CM.mapId;return language==='en'&&id&&enMaps[id]||null;}
   function mapTrie(){const id=CM.mapId;let t=mapTries.get(id);if(!t){t=new Map();for(const [source,target]of Object.entries(enMaps[id])){addToTrie(t,source,target);}mapTries.set(id,t);}return t;}
   const twControls=new Map([
@@ -18,6 +28,12 @@
   ]);
   // 东京地铁繁中线网与小田急站名使用「台」，并保留运营方地名拼写。
   const twStationNames = {
+    // 湖里是區名，村里名中的「里」也不是方位詞。
+    xm: [
+      [/^湖裡$|湖裡(?=區|街道|大道|公園|創新園|萬達|老廠房|老工業區)/g, '湖里'],
+      [/(港尾|汪厝|下店|後莊|嶽口|西林中|蓮湖|鋪前|滸井|林邊|石門|東市|寨陽)裡/g, '$1里'],
+      [/^(店|田)裡社$/, '$1里社'],
+    ],
     tk: [
       [/地下鐵赤[冢塚]/g, '地鐵赤塚'], [/地下鐵成增/g, '地鐵成增'],
       [/(冰川|平和|白金|五月)臺/g, '$1台'], [/雜司之谷/g, '雜司谷'],
@@ -51,6 +67,18 @@
     if(trie)return;trie=new Map();
     for(const [source,target]of Object.entries(en)){if(!source||!hasHan(source))continue;addToTrie(trie,source,target);}
   }
+  // 帖子可在切换语言前生成。动态地名按当前地图读音处理，人数复用游戏的本地化格式。
+  function templateValue(key, value){
+    if(key==='placeName' && hasHan(value)){
+      const stem=value.replace(/一带$/,'');
+      if(stem && !/^\d+\s*号线/.test(stem))return mapNames()?.[stem] || en[stem] || (stem.endsWith('社区') && stem.length>2 ? nameEnglish(stem.slice(0,-2))+' Community' : nameEnglish(stem));
+    }
+    if(key==='headcount' && CM.U?.fmtPeople){
+      const m=/^([\d,]+(?:\.\d+)?)\s*万$/.exec(value);
+      if(m)return CM.U.fmtPeople(Number(m[1].replace(/,/g,''))*10000);
+    }
+    return text(value);
+  }
   function english(s){
     const own=mapNames();if(own&&own[s]!==undefined)return own[s];
     if(en[s]!==undefined)return en[s];
@@ -58,7 +86,7 @@
     const core=s.trim();if(core&&core!==s)return (/^\s/.test(s)?' ':'')+english(core)+(/\s$/.test(s)?' ':'');
     initNames();if(names.has(s)){let v=names.get(s);if(!v){v=nameEnglish(s);names.set(s,v);}return v;}initTrie();
     if(!templates)templates=Object.entries(en).filter(([k])=>/\{[\w.]+\}/.test(k)).map(([key,target])=>{const core=key.trim();if(core!==key){key=core;target=target.trim();}const keys=[];let last=0,pattern='^';for(const m of key.matchAll(/\{([\w.]+)\}/g)){pattern+=key.slice(last,m.index).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(.+?)';keys.push(m[1]);last=m.index+m[0].length;}pattern+=key.slice(last).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$';return {re:new RegExp(pattern),keys,target,weight:key.replace(/\{[\w.]+\}/g,'').length};}).sort((a,b)=>b.weight-a.weight);
-    for(const t of templates){const m=t.re.exec(s);if(m)return t.target.replace(/\{([\w.]+)\}/g,(_,k)=>text(m[t.keys.indexOf(k)+1]));}
+    for(const t of templates){const m=t.re.exec(s);if(m)return t.target.replace(/\{([\w.]+)\}/g,(_,k)=>templateValue(k,m[t.keys.indexOf(k)+1]));}
     // 不先改写整句中的数字，否则会破坏含线路号 / 日期的完整短语。仅在没有更长译文时处理数字前缀。
     const numbered=function(t){let m;
       const money=/^(-?\d[\d,]*(?:\.\d+)?)\s*(亿|万)?(新台币|新法郎|欧元|法郎|人民币|日元|港币|新元|美元|澳元|元)/.exec(t);
@@ -105,7 +133,7 @@
     const source=sanitize(value.replace(/(?:[A-Za-z]:[\\/]|\\\\)[^\r\n<>"|]*|https?:\/\/[^\s<>"）)]+/g,p=>{const token='\uE000'+protectedParts.length+'\uE001';protectedParts.push(p);return token;}));
     const restore=s=>s.replace(/\uE000(\d+)\uE001/g,(_,i)=>protectedParts[+i]);
     if(language==='zh-CN'||!hasHan(source))return restore(source);
-    if(language==='zh-TW'){if(!traditional)traditional=window.OpenCC.Converter({from:'cn',to:'tw'});result=twControls.get(source)||traditional(traditional(source)).replace(/([多這那幾某每各一二兩三四五六七八九十百千萬\d]\s*)箇/g,'$1個');}else result=english(source);
+    if(language==='zh-TW'){if(!window.OpenCC)return restore(source);if(!traditional)traditional=window.OpenCC.Converter({from:'cn',to:'tw'});result=twControls.get(source)||traditional(traditional(source)).replace(/([多這那幾某每各一二兩三四五六七八九十百千萬\d]\s*)箇/g,'$1個');}else{if(!enLoaded)return restore(source);result=english(source);}
     if(twNames) for(const [pattern,name] of twNames) result=result.replace(pattern,name);
     result=restore(result);
     if(cache.size>12000)cache.delete(cache.keys().next().value);cache.set(key,result);return result;
@@ -137,7 +165,9 @@
   function apply(next){
     if(!allowed.includes(next))next='zh-CN';language=next;cache.clear();
     if(typeof document==='undefined')return;document.documentElement.lang=language;document.documentElement.dataset.language=language;
-    localize(document.body);document.title=text('城市与地铁Pro');invalidate();for(const f of listeners)f(language);
+    // 先重建含动态标签和提示的工具栏，保留当前绘线步骤、模板与草案。
+    if(CM.ui?.tools && CM.ui.tools.tool !== 'select') CM.ui.renderToolOpts();
+    localize(document.body);document.title=text('城市与地铁Pro');invalidate();for(const f of listeners)f(language);loadDictionaries();
   }
   CM.I18n={text,get:()=>language,apply,localize,name:nameEnglish,search:s=>(String(s)+' '+text(String(s))).toLowerCase(),on(fn){listeners.add(fn);return()=>listeners.delete(fn);},missing:()=>[...missing]};
   if(typeof document==='undefined')return;
@@ -148,5 +178,5 @@
   // Observe changed nodes only; source text is retained so switching back never translates a translation.
   const observer=new MutationObserver(records=>{observer.disconnect();for(const r of records){if(r.type==='characterData')node(r.target);else if(r.type==='attributes')element(r.target);else for(const n of r.addedNodes)localize(n);}observe();});
   function observe(){observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attrKeys});}
-  apply(language);observe();
+  apply(language);observe();loadDictionaries();
 })(window.CM);
