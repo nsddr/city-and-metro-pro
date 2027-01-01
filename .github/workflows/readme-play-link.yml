@@ -1,0 +1,38 @@
+name: Add online play link
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/readme-play-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Insert play link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          items = [
+              ('README.md', '**简体中文** · [繁體中文](./README.zh-TW.md) · [English](./README.en.md)', '**[▶ 在线游玩](https://nsddr.github.io/city-and-metro-pro/)**'),
+              ('README.zh-TW.md', '**簡體中文** · [繁體中文](./README.zh-TW.md) · [English](./README.en.md)', '**[▶ 線上遊玩](https://nsddr.github.io/city-and-metro-pro/)**'),
+              ('README.en.md', '[简体中文](./README.md) · [繁體中文](./README.zh-TW.md) · **English**', '**[▶ Play Online](https://nsddr.github.io/city-and-metro-pro/)**'),
+          ]
+          for fn, anchor, link in items:
+              p = Path(fn)
+              s = p.read_text(encoding='utf-8')
+              if 'nsddr.github.io/city-and-metro-pro' in s:
+                  continue
+              assert anchor in s, fn
+              s = s.replace(anchor, anchor + '\n\n' + link, 1)
+              p.write_text(s, encoding='utf-8')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md README.zh-TW.md README.en.md
+          if git diff --cached --quiet; then echo "already updated"; else git commit -m "README 新增在线游玩链接"; git push; fi
