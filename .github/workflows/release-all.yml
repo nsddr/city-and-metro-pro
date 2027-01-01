@@ -30,7 +30,7 @@ jobs:
       - name: Download latest source bundle and build all releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TRANSFER_URL: https://aka.doubaocdn.com/s/XfMshVerHo
+          TRANSFER_URL: https://aka.doubaocdn.com/s/9hM4UX1O6w
           KS_PASS: citymetro-release-2026
         run: |
           set -uo pipefail
