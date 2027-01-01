@@ -18,18 +18,25 @@ export async function bootBundle(root, write = false) {
   }
   const output = "'use strict';\n// 由 scripts/boot-bundle.mjs 按 index.html 启动列表顺序合并生成，请勿手改。\n" + parts.join('\n;\n') + '\n';
   const size = String(Buffer.byteLength(output, 'utf8'));
+  const links = [...template[1].matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g)].map(m => m[1].split('?')[0]);
+  if (!links.length) throw new Error('入口缺少启动样式表');
+  const cssParts = [];
+  for (const file of links) cssParts.push((await readFile(path.join(root, file), 'utf8')).replace(/\r\n/g, '\n'));
+  const cssOutput = '/* 由 scripts/boot-bundle.mjs 按 index.html 样式列表顺序合并生成，请勿手改。 */\n' + cssParts.join('\n');
   if (write) {
     await writeFile(path.join(root, 'js/boot-bundle.js'), output);
     await writeFile(path.join(root, 'js/boot-bundle.size'), size);
+    await writeFile(path.join(root, 'css/boot-bundle.css'), cssOutput);
   } else {
     try {
       const existing = await readFile(path.join(root, 'js/boot-bundle.js'), 'utf8');
       const existingSize = await readFile(path.join(root, 'js/boot-bundle.size'), 'utf8');
-      if (existing !== output || existingSize !== size) throw new Error('启动包已过期，请重新构建');
+      const existingCss = await readFile(path.join(root, 'css/boot-bundle.css'), 'utf8');
+      if (existing !== output || existingSize !== size || existingCss !== cssOutput) throw new Error('启动包已过期，请重新构建');
     } catch (e) {
       if (e.message && e.message.includes('启动包已过期')) throw e;
       throw new Error('启动包缺失，请运行 node scripts/build.mjs');
     }
   }
-  return { files: files.length, bytes: Number(size) };
+  return { files: files.length, bytes: Number(size), cssFiles: links.length };
 }

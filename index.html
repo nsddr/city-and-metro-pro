@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#eaf1f7">
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="bookmark" href="js/boot-bundle.js" data-boot-bundle>
+  <link rel="bookmark" href="css/boot-bundle.css" data-boot-bundle-css>
   <script>
     // 首帧即应用主题，避免浅色闪烁
     (function () {
@@ -278,8 +279,9 @@
     const boot = document.getElementById('boot'), track = boot.querySelector('.boot-line');
     const label = boot.querySelector('[role=status]'), percent = boot.querySelector('output'), retry = boot.querySelector('button');
     const source = document.getElementById('startup').content;
-    const styles = [...source.querySelectorAll('link[rel=stylesheet]')];
     const bundleLink = document.querySelector('link[data-boot-bundle]');
+    const styleLink = document.querySelector('link[data-boot-bundle-css]');
+    const styleURL = styleLink ? styleLink.getAttribute('href') : 'css/boot-bundle.css';
     const bundleURL = bundleLink ? bundleLink.getAttribute('href') : 'js/boot-bundle.js';
     const sizeURL = 'js/boot-bundle.size';
     let lang;
@@ -338,31 +340,29 @@
       image.src = url;
     }
     function fresh(url) { return url + (url.includes('?') ? '&' : '?') + 'retry=' + Date.now().toString(36); }
-    const stylesReady = new Promise(resolve => {
-      if (!styles.length) { resolve(); return; }
-      let left = styles.length;
-      function style(url, second) {
+    const stylesReady = new Promise((resolve, reject) => {
+      let tries = 0;
+      function style(url) {
+        if (stopped) return;
         const sheet = document.createElement('link');
         sheet.rel = 'stylesheet'; sheet.href = url;
         sheet.onerror = () => {
           sheet.remove();
           if (stopped) return;
-          if (second) fail(url); else style(fresh(url), true);
+          tries++;
+          if (tries >= 6) { fail(url); reject(new Error('style')); return; }
+          setTimeout(() => style(fresh(styleURL)), 250 * tries);
         };
-        sheet.onload = () => {
-          if (stopped) return;
-          stylesDone++;
-          show(8 * stylesDone / styles.length);
-          if (--left === 0) resolve();
-        };
+        sheet.onload = () => { if (stopped) return; show(8); resolve(); };
         document.head.appendChild(sheet);
       }
-      for (const link of styles) style(link.getAttribute('href'), false);
+      style(styleURL);
     });
     for (const url of images) warmImage(url, false);
     let expectedSize = 0;
     fetch(sizeURL, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => { const n = Number(String(t).trim()); if (n > 0) expectedSize = n; }).catch(() => {});
-    function fetchBundle(url, retry) {
+    function fetchBundle(url, attempt) {
+      const tries = attempt || 0;
       return fetch(url, {cache: 'force-cache'}).then(res => {
         if (!res.ok) throw new Error(String(res.status));
         const chunks = [], reader = res.body && res.body.getReader ? res.body.getReader() : null;
@@ -380,8 +380,8 @@
         return pump();
       }).catch(err => {
         if (stopped) throw err;
-        if (retry) throw err;
-        return fetchBundle(fresh(url), true);
+        if (tries >= 2) throw err;
+        return new Promise(resolve => setTimeout(resolve, 400 * (tries + 1))).then(() => fetchBundle(fresh(url), tries + 1));
       });
     }
     function runBundle(blob, second) {
@@ -392,12 +392,12 @@
       script.onerror = () => {
         URL.revokeObjectURL(url);
         if (second) fail('js/boot-bundle.js');
-        else fetchBundle(fresh(bundleURL), true).then(b => runBundle(b, true)).catch(() => fail('js/boot-bundle.js'));
+        else fetchBundle(fresh(bundleURL), 2).then(b => runBundle(b, true)).catch(() => fail('js/boot-bundle.js'));
       };
       document.head.appendChild(script);
     }
     phase('正在下载启动资源…','正在下載啟動資源…','Downloading game resources…');
-    Promise.all([stylesReady, fetchBundle(bundleURL, false)]).then(([, blob]) => {
+    Promise.all([stylesReady, fetchBundle(bundleURL, 0)]).then(([, blob]) => {
       if (stopped) return;
       show(90);
       phase('正在启动游戏…','正在啟動遊戲…','Starting game…');
