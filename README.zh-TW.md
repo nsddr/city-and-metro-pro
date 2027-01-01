@@ -197,6 +197,8 @@ V1.4 新增的南昌 2010 地圖開局畫面：贛江、青山湖與老城路網
 
 開源倉庫在 [GitHub](https://github.com/nsddr/city-and-metro-pro)，備用倉庫在 [AtomGit](https://atomgit.com/C5TYDolphin/city-and-metro-pro)，可直接在桌面版 Chrome、Edge 或 Firefox 中游玩。也可以下載本倉庫或在桌面瀏覽器中打開 `index.html`，無需安裝依賴或構建。Windows、Android、macOS 程序可從倉庫的 `windows`、`android`、`macos` 分支或 Releases 下載。需要自行發佈到網站時，運行 `node scripts/build.mjs`，只部署生成的 `dist/` 目錄（其中只含遊戲與許可所需文件，不含開發腳本和文檔）。
 
+桌面程式最低支援版本：Windows 版支援 **Windows 7 SP1 及以上**（提供 32 位與 64 位）；macOS 版支援 **macOS 10.13 High Sierra 及以上**（Intel）與 **macOS 11 Big Sur 及以上**（Apple Silicon）；Android 版支援 **Android 5.0（API 21）及以上**。各平台目錄與詳細說明見對應分支的 README。
+
 進度和設置保存在當前瀏覽器，無需賬號。支持自動保存、手動保存、存檔改名，以及 JSON 導入導出。更換電腦、瀏覽器或網址前，請先導出備份。未確認的建設草案不會保存。
 
 在 Windows 桌面端雙擊倉庫根目錄的 `Start-Server.cmd`，在 macOS 雙擊 `Start-Server.command`（若提示沒有執行權限，先在終端執行一次 `chmod +x Start-Server.command`；啟動腳本與 `serve.mjs` 均隨本倉庫提供）可啟動本機服務，Windows 保存時自動備份到 `%LOCALAPPDATA%\city-and-metro`（`C:\Users\<用戶名>\AppData\Local\city-and-metro`），macOS 自動備份到 `~/Library/Application Support/city-and-metro`：手動保存、導入和升級前的備份永久保留，自動備份每個進度保留最近 10 份。服務中斷期間保存的進度會在服務恢復後自動補寫。也可以在設置裡選擇自選文件夾備份（桌面版 Chrome / Edge）。手機上點「導出」會打開系統分享面板，可存到 iCloud、文件管理器、網盤或微信，需要時用「導入存檔文件」找回。
