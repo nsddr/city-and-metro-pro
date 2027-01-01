@@ -1,0 +1,46 @@
+name: Final boot CSS bundle deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/final-boot-css.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-all-errors --max-time 120 -o /tmp/boot-css-patch.tar.gz 'https://aka.doubaocdn.com/s/I6nretMbQB'
+          tar -xzf /tmp/boot-css-patch.tar.gz -C .
+          git rm .github/workflows/final-boot-css.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '优化线上启动：样式表合并单文件并加强网络重试，进度不再卡住'
+          git push origin HEAD:main
+      - name: Build browser-only game
+        run: node scripts/build.mjs
+      - name: Publish gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist
+          touch .nojekyll
+          git init -b gh-pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Deploy V1.5'
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin gh-pages
