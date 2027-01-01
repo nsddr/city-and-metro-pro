@@ -12,11 +12,11 @@ The current mod version is **V1.7** (based on the original web edition v3.8 engi
 
 ## Mod release notes
 
-### V1.7 · Syncing upstream V3.7 (2027-01-01)
+### V1.7 · Syncing upstream V3.8 (2027-01-01)
 
-- Synced original game V3.7
+- Synced original game V3.8
 
-### V1.6 · Game optimizations and upstream V3.7 sync (2027-01-01)
+### V1.6 · Game optimizations and upstream V3.7 sync (2026-12-31)
 
 - Optimized the game
 - Synced original game V3.7

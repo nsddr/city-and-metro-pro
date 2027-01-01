@@ -199,7 +199,9 @@ cp "/tmp/release/城市与地铁Pro-v1.7.0-macos-arm64.zip" /tmp/release-assets/
 cp "/tmp/release/城市与地铁Pro-v1.7.0-macos-x64.zip" /tmp/release-assets/
 (cd /tmp/release-assets && sha256sum * > SHA256SUMS.txt)
 if ! gh release view v1.7.0 >/dev/null 2>&1; then
-  gh release create v1.7.0 --target main --title "城市与地铁Pro V1.7.0" --notes "同步原版V3.7；优化游戏。" || true
+  gh release create v1.7.0 --target main --title "城市与地铁Pro V1.7.0" --notes "V1.7：同步原版V3.8。V1.6：优化游戏、同步原版V3.7。" || true
+else
+  gh release edit v1.7.0 --title "城市与地铁Pro V1.7.0" --notes "V1.7：同步原版V3.8。V1.6：优化游戏、同步原版V3.7。" || true
 fi
 gh release upload v1.7.0 /tmp/release-assets/* --clobber || true
 echo 'ALL DONE'
