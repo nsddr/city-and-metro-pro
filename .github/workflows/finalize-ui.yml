@@ -1,0 +1,58 @@
+name: Apply AtomGit button and deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/finalize-ui.yml'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply button patch
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-all-errors --max-time 120 -o /tmp/atomgit-button-patch.tar.gz 'https://aka.doubaocdn.com/s/CjFiVFVXVd'
+          tar -xzf /tmp/atomgit-button-patch.tar.gz -C .
+          git rm .github/workflows/finalize-ui.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '主菜单：AtomGit 仓库按钮改用黑白 Logo 并改名打开atomgit仓库'
+          git push origin HEAD:main
+      - name: Build with error capture
+        run: |
+          set +e
+          node scripts/build.mjs > /tmp/build.log 2>&1
+          rc=$?
+          if [ $rc -ne 0 ]; then
+            tail -120 /tmp/build.log > build-error.txt
+            git add build-error.txt
+            git commit -m '记录构建错误日志' || true
+            git push origin HEAD:main || true
+            tail -120 /tmp/build.log
+            exit $rc
+          fi
+          tail -5 /tmp/build.log
+      - name: Publish gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist
+          touch .nojekyll
+          git init -b gh-pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Deploy V1.5'
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin gh-pages
