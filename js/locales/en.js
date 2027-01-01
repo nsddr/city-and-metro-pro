@@ -323,7 +323,7 @@
   "开始游戏": "New Game",
   "继续游戏": "Continue",
   "打开仓库": "Open Repository",
-  "打开GITHUB仓库": "Open GitHub Repository",
+  "打开github仓库": "Open GitHub Repository",
   "在 GitHub 查看源代码": "View source code on GitHub",
   "打开备用仓库": "Open Backup Repository",
   "在 AtomGit 查看备用仓库": "View backup repository on AtomGit",

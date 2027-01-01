@@ -152,10 +152,10 @@
         h('a', { href: 'LICENSE.txt', target: '_blank', rel: 'noopener' }, '© 2026 VinsonFung · 仅限非商业使用'), h('br'),
         h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '地图 © OpenStreetMap 贡献者 · ODbL'), ' · v' + CFG.GAME_VERSION));
     // 右上角：打开 GitHub 仓库、打开备用仓库、更新公告、B站主页与主题切换（原作者的社区外链已移除）
-    const repo = h('a', { class: 'corner-btn corner-repo', href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'data-tip': '在 GitHub 查看源代码', 'aria-label': '打开GITHUB仓库',
+    const repo = h('a', { class: 'corner-btn corner-repo', href: REPO_URL, target: '_blank', rel: 'noopener noreferrer', 'data-tip': '在 GitHub 查看源代码', 'aria-label': '打开github仓库',
       onclick: function (e) {
         if (CM.Wasm && !CM.Wasm.repoClick(Math.floor(performance.now()) >>> 0, 400)) e.preventDefault();
-      } }, ic('github', 16), h('span', null, '打开GITHUB仓库'));
+      } }, ic('github', 16), h('span', null, '打开github仓库'));
     const repoBackup = h('a', { class: 'corner-btn corner-repo corner-repo-backup', href: REPO_BACKUP_URL, target: '_blank', rel: 'noopener noreferrer', 'data-tip': '在 AtomGit 查看备用仓库', 'aria-label': '打开备用仓库' }, ic('external', 16), h('span', null, '打开备用仓库'));
     const news = h('button', { class: 'corner-btn' + (newsSeen() ? '' : ' dot'), 'data-tip': '更新公告', 'aria-label': '更新公告', onclick: function () { self.showNews(function () { self.showStart(); }); } }, ic('megaphone'));
     this.startTheme = h('button', { class: 'corner-btn', 'aria-label': '切换深浅模式', onclick: function () { self.toggleTheme(); } });
