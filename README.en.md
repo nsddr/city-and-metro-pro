@@ -20,6 +20,7 @@ The current mod version is **V1.7** (based on the original web edition v3.8 engi
 
 - Optimized the game
 - Synced original game V3.7
+- Expanded the Nanchang map
 
 ### V1.5 · Bug fixes, Jinan and Moscow (2026-12-27)
 
