@@ -33,9 +33,19 @@ jobs:
           TRANSFER_URL: https://aka.doubaocdn.com/s/Gpoi2bODSb
           KS_PASS: citymetro-release-2026
         run: |
-          set -euo pipefail
+          set -uo pipefail
           curl -fL --retry 5 --retry-all-errors --max-time 900 -o /tmp/release-source.tar.gz "$TRANSFER_URL"
           mkdir -p /tmp/release-src
           tar -xzf /tmp/release-source.tar.gz -C /tmp/release-src
           cp -a /tmp/release-src/. "$GITHUB_WORKSPACE"/
-          bash scripts/release-all.sh
+          set +e
+          bash -x scripts/release-all.sh > /tmp/release-all.log 2>&1
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::release-all.sh failed with exit code $rc"
+            tail -n 40 /tmp/release-all.log | while IFS= read -r line; do
+              line="${line//$'\r'/}"
+              echo "::error::${line:0:800}"
+            done
+            exit "$rc"
+          fi
