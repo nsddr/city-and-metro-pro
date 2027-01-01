@@ -2,6 +2,8 @@
 
 [简体中文](./README.md) · [繁體中文](./README.zh-TW.md) · **English**
 
+**[▶ Play Online](https://nsddr.github.io/city-and-metro-pro/)**
+
 **Draw your own metro through real cities.**
 
 City & Metro Pro is an unofficial, non-commercial mod of City & Metro by VinsonFung. Start with one station, connect homes, business districts, campuses, and airports, cross rivers, and build a network of your own. Cities develop over time, and residents reconsider how they travel as your network grows.
