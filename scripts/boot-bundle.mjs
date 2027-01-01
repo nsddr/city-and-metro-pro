@@ -1,0 +1,35 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+// 把入口 <template id="startup"> 中按顺序执行的普通脚本合并成一个启动包。
+// 这样线上只需一次请求即可开始执行，不需要为 160 多个脚本逐个等待跨洋往返；
+// 各城市地理文件仍通过 type="application/city-metro-geo" 保持按需加载。
+export async function bootBundle(root, write = false) {
+  const html = await readFile(path.join(root, 'index.html'), 'utf8');
+  const template = html.match(/<template id="startup">([\s\S]*?)<\/template>/);
+  if (!template) throw new Error('入口缺少启动脚本模板');
+  const tags = [...template[1].matchAll(/<script\b([^>]*)\bsrc="([^"]+)"([^>]*)>/g)];
+  const files = tags.filter(m => !/\btype=/.test(m[1] + m[3])).map(m => m[2].split('?')[0]);
+  if (!files.length || files[files.length - 1] !== 'js/main.js') throw new Error('启动脚本列表异常：主循环必须最后执行');
+  const parts = [];
+  for (const file of files) {
+    const source = await readFile(path.join(root, file), 'utf8');
+    parts.push(source.replace(/\r\n/g, '\n'));
+  }
+  const output = "'use strict';\n// 由 scripts/boot-bundle.mjs 按 index.html 启动列表顺序合并生成，请勿手改。\n" + parts.join('\n;\n') + '\n';
+  const size = String(Buffer.byteLength(output, 'utf8'));
+  if (write) {
+    await writeFile(path.join(root, 'js/boot-bundle.js'), output);
+    await writeFile(path.join(root, 'js/boot-bundle.size'), size);
+  } else {
+    try {
+      const existing = await readFile(path.join(root, 'js/boot-bundle.js'), 'utf8');
+      const existingSize = await readFile(path.join(root, 'js/boot-bundle.size'), 'utf8');
+      if (existing !== output || existingSize !== size) throw new Error('启动包已过期，请重新构建');
+    } catch (e) {
+      if (e.message && e.message.includes('启动包已过期')) throw e;
+      throw new Error('启动包缺失，请运行 node scripts/build.mjs');
+    }
+  }
+  return { files: files.length, bytes: Number(size) };
+}

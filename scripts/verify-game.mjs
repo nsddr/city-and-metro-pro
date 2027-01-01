@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { geoIndex } from './geo-index.mjs';
+import { bootBundle } from './boot-bundle.mjs';
 
 export const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const gameEntries = ['index.html', 'css', 'img', 'js', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.txt', 'licenses'];
@@ -21,7 +22,7 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 // Give executable entry scripts a new URL whenever their contents change.
 export function deploymentEntry(source, manifest) {
-  const html = source.replace(/href="(css\/[^"?]+\.css)"/g, (tag,file) => 'href="'+file+'?v='+manifest.hashes[file].slice(0,16)+'"').replace(/<script src="(js\/[^"]+)"([^>]*)>/g, (tag, file, attrs) => {
+  const html = source.replace(/href="(css\/[^"?]+\.css)"/g, (tag,file) => 'href="'+file+'?v='+manifest.hashes[file].slice(0,16)+'"').replace(/href="(js\/boot-bundle\.js)"/g, (tag,file) => 'href="'+file+'?v='+manifest.hashes[file].slice(0,16)+'"').replace(/<script src="(js\/[^"]+)"([^>]*)>/g, (tag, file, attrs) => {
     const hash = manifest.hashes[file];
     if (!hash || attrs.includes('application/city-metro-geo')) return tag;
     return '<script src="' + file + '?v=' + hash.slice(0, 16) + '"' + attrs + '>';
@@ -82,6 +83,7 @@ export async function inspectGame(root = projectRoot) {
   const { simulationStamp } = await import('./sim-stamp.mjs');
   await simulationStamp(false, root);
   await geoIndex(root);
+  await bootBundle(root);
   for (const [, ref] of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) requireAsset(root, ref);
   for (const { rel, bytes } of files.values()) {
     const text = bytes.toString();

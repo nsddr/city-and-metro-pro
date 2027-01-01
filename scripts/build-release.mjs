@@ -5,6 +5,7 @@ import { deploymentEntry, gameEntries, isDocumentationAsset, writeManifest, veri
 import { checkRoadKernel } from './build-road-kernel.mjs';
 import { simulationStamp } from './sim-stamp.mjs';
 import { geoIndex } from './geo-index.mjs';
+import { bootBundle } from './boot-bundle.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.resolve(root, 'dist');
@@ -24,6 +25,7 @@ const legal = {};
 for (const file of ['LICENSE.txt', 'THIRD_PARTY_NOTICES.txt']) legal[file] = (await readFile(path.join(root, file), 'utf8')).replace(/\r\n/g, '\n');
 await writeFile(path.join(root, 'js/legal.js'), "'use strict';\n// 由 scripts/build.mjs 从网页版根目录许可生成。\n(function (CM) { CM.LEGAL = " + JSON.stringify(legal, null, 2) + '; })(window.CM);\n');
 await geoIndex(root, true);
+await bootBundle(root, true);
 await checkRoadKernel();
 await simulationStamp(true);
 // 发布构建脚本：打包流程只执行构建与资源校验，不重跑开发期回归测试。
@@ -43,7 +45,7 @@ await writeFile(path.join(output, 'index.html'), html);
 await writeFile(path.join(output, 'game-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 
 // This game has no client-side URL router; unknown paths should return a real 404.
-await writeFile(path.join(output, '404.html'), '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>页面不存在 · 城市与地铁Pro</title><h1>页面不存在</h1><p><a href="/">返回游戏</a></p></html>\n');
+await writeFile(path.join(output, '404.html'), "<!doctype html>\n<html lang=\"zh-CN\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>页面不存在 · 城市与地铁Pro</title>\n<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;text-align:center;font:16px/1.7 system-ui,\"Microsoft YaHei\",sans-serif;color:#173655;background:#eef5fb}h1{margin:0;font-size:28px}a{color:#1668b3}</style>\n<h1>页面不存在</h1>\n<p><a id=\"back-home\" href=\"/\">返回游戏</a></p>\n<script>\n(function () {\n  var m = location.pathname.match(/^\\/(city-and-metro-pro)(?:\\/|$)/i);\n  document.getElementById('back-home').href = m ? '/' + m[1] + '/' : '/';\n})();\n</script>\n</html>\n");
 
 // Revalidate the HTML entry and stable asset URLs across releases.
 await writeFile(path.join(output, '_headers'), [

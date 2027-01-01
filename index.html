@@ -9,6 +9,7 @@
   <meta name="description" content="城市与地铁Pro v3.8：3D 单人地铁规划与城市经营游戏。可设计车站、规划城市发展、建设共轨与特色交通（厦门 BRT、广佛有轨电车、高速磁浮、跨座式单轨），在真实城市里规划地铁；有厦门、澳门—珠海、重庆、首尔、苏州、青岛、广州—佛山、北京、上海、长沙、南昌、济南、莫斯科等真实城市剧本和青湾教程。支持简体中文、繁体中文和英语，桌面与手机均可游玩。">
   <meta name="theme-color" content="#eaf1f7">
   <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="bookmark" href="js/boot-bundle.js" data-boot-bundle>
   <script>
     // 首帧即应用主题，避免浅色闪烁
     (function () {
@@ -272,13 +273,15 @@
   <script src="js/main.js"></script>
   </template>
   <script>
-  // 启动期间加载通用资源与当前主题的预览。完整地图由开局和读档按需加载。
+  // 启动资源：样式表并发加载，图标与背景图后台下载；全部普通脚本由构建合并为单个启动包一次下载执行。
   (() => {
     const boot = document.getElementById('boot'), track = boot.querySelector('.boot-line');
     const label = boot.querySelector('[role=status]'), percent = boot.querySelector('output'), retry = boot.querySelector('button');
     const source = document.getElementById('startup').content;
     const styles = [...source.querySelectorAll('link[rel=stylesheet]')];
-    const files = [...source.querySelectorAll('script[src]:not([type])')];
+    const bundleLink = document.querySelector('link[data-boot-bundle]');
+    const bundleURL = bundleLink ? bundleLink.getAttribute('href') : 'js/boot-bundle.js';
+    const sizeURL = 'js/boot-bundle.size';
     let lang;
     try { lang = JSON.parse(localStorage.getItem('cm1.settings') || '{}').language; } catch (_) {}
     const en = lang === 'en', tw = lang === 'zh-TW';
@@ -289,125 +292,117 @@
     label.textContent = msg('正在加载游戏资源…','正在載入遊戲資源…','Loading game resources…');
     retry.textContent = msg('重新加载','重新載入','Reload');
     retry.onclick = () => location.reload();
-    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     const images = ['img/logo-white.png', 'img/logo-navy.png', 'img/menu-bg-light.webp?v=d02e80db4e24f49d', 'img/menu-bg-dark.webp?v=fc4fcf2fa22dd1c2'];
-    const previews = 0;
-    let total = files.length + images.length + previews + 1 + styles.length; // 每份样式表及菜单就绪各计一次
-    let count = 0, stopped = false, timer, imageTimer;
-    let remaining = images.length + previews, ready = false;
+    let stopped = false, finished = false, stylesDone = 0, pct = 0, timer;
     const phase = (cn, trad, english) => { if (!stopped) label.textContent = msg(cn, trad, english); };
     function fail(name) {
       if (stopped) return;
-      stopped = true; clearTimeout(timer); clearTimeout(imageTimer);
+      stopped = true; clearTimeout(timer);
       label.textContent = msg('加载失败，请检查网络后重试。','載入失敗，請檢查網路後重試。','Loading failed. Check your connection and try again.') + (name ? ' ' + name.split('/').pop().split('?')[0] : '');
       retry.hidden = false;
     }
-    function guard() { clearTimeout(timer); timer = setTimeout(() => fail(''),60000); }
-    function loaded(increment = 1) {
+    function guard() { clearTimeout(timer); timer = setTimeout(() => fail(''), 60000); }
+    function show(p) {
       if (stopped) return;
       guard();
-      count += increment;
-      const n = Math.floor(count * 100 / total);
+      const n = Math.max(pct, Math.min(100, Math.floor(p)));
+      if (n === pct) return;
+      pct = n;
       percent.textContent = n + '%';
       track.setAttribute('aria-valuenow', n);
       boot.style.setProperty('--loaded', n + '%');
-      if (count === total) {
-        stopped = true; clearTimeout(timer); clearTimeout(imageTimer);
-        window.removeEventListener('error', onError);
-        label.textContent = msg('加载完成','載入完成','Ready');
-        document.getElementById('app').inert = false;
-        requestAnimationFrame(() => {
-          boot.classList.add('ready');
-          setTimeout(() => boot.remove(), 300);
-          setTimeout(() => {
-            if (window.requestIdleCallback) window.requestIdleCallback(CM.prewarmLastMap, {timeout: 2500});
-            else CM.prewarmLastMap();
-          }, 1500);
-        });
-      }
     }
-    function onError(e) { if (e.filename && e.filename.includes('/js/')) fail(e.filename); }
+    function onError(e) { if (e.filename && (e.filename.includes('/js/') || e.filename.startsWith('blob:'))) fail(e.filename); }
     window.addEventListener('error', onError);
-    window.addEventListener('metro-ready', () => {
-      ready = true;
-      loaded();
-      if (!remaining) return;
-      phase('正在准备地图预览…','正在準備地圖預覽…','Preparing map previews…');
-      // 可选图片在弱网下继续后台下载，不能让一张慢图阻止开局。
-      imageTimer = setTimeout(() => {
-        total -= remaining;
-        remaining = 0;
-        loaded(0);
-      }, 1600);
-    }, {once:true});
     window.addEventListener('metro-failed', () => fail(''), {once:true});
+    window.addEventListener('metro-ready', () => {
+      if (stopped) return;
+      show(100);
+      stopped = true; finished = true; clearTimeout(timer);
+      window.removeEventListener('error', onError);
+      label.textContent = msg('加载完成','載入完成','Ready');
+      document.getElementById('app').inert = false;
+      requestAnimationFrame(() => {
+        boot.classList.add('ready');
+        setTimeout(() => boot.remove(), 300);
+        setTimeout(() => {
+          if (window.requestIdleCallback) window.requestIdleCallback(CM.prewarmLastMap, {timeout: 2500});
+          else CM.prewarmLastMap();
+        }, 1500);
+      });
+    }, {once:true});
     guard();
-    function imageDone() {
-      if (remaining && !stopped) { remaining--; loaded(); }
-    }
     function warmImage(url, low) {
       const image = new Image();
       if (low) image.fetchPriority = 'low';
-      image.onload = image.onerror = imageDone;
       image.src = url;
     }
     function fresh(url) { return url + (url.includes('?') ? '&' : '?') + 'retry=' + Date.now().toString(36); }
-    function style(url, second) {
-      const sheet = document.createElement('link');
-      sheet.rel = 'stylesheet'; sheet.href = url;
-      sheet.onerror = () => {
-        sheet.remove();
-        if (second) fail(url); else style(fresh(url), true);
-      };
-      sheet.onload = () => { loaded(); styled++; start(); };
-      document.head.appendChild(sheet);
-    }
-    // 先并发下载，再按依赖顺序执行。网络错误只重试缺失的文件，避免后续模块在依赖缺失时运行。
-    const urls = files.map(node => node.getAttribute('src'));
-    const main = urls.pop();
-    let styled = 0, next = 0;
-    function start() {
-      if (!stopped && styled === styles.length && next === urls.length) {
-        phase('正在读取本机存档…','正在讀取本機存檔…','Reading local saves…');
-        load(main, true);
+    const stylesReady = new Promise(resolve => {
+      if (!styles.length) { resolve(); return; }
+      let left = styles.length;
+      function style(url, second) {
+        const sheet = document.createElement('link');
+        sheet.rel = 'stylesheet'; sheet.href = url;
+        sheet.onerror = () => {
+          sheet.remove();
+          if (stopped) return;
+          if (second) fail(url); else style(fresh(url), true);
+        };
+        sheet.onload = () => {
+          if (stopped) return;
+          stylesDone++;
+          show(8 * stylesDone / styles.length);
+          if (--left === 0) resolve();
+        };
+        document.head.appendChild(sheet);
       }
+      for (const link of styles) style(link.getAttribute('href'), false);
+    });
+    for (const url of images) warmImage(url, false);
+    let expectedSize = 0;
+    fetch(sizeURL, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => { const n = Number(String(t).trim()); if (n > 0) expectedSize = n; }).catch(() => {});
+    function fetchBundle(url, retry) {
+      return fetch(url, {cache: 'force-cache'}).then(res => {
+        if (!res.ok) throw new Error(String(res.status));
+        const chunks = [], reader = res.body && res.body.getReader ? res.body.getReader() : null;
+        let loaded = 0;
+        const done = () => new Blob(chunks, {type: 'text/javascript'});
+        if (!reader) return res.arrayBuffer().then(buf => { chunks.push(new Uint8Array(buf)); loaded = buf.byteLength; show(9 + 80 * Math.min(1, expectedSize ? loaded / expectedSize : 1)); return done(); });
+        const pump = () => reader.read().then(step => {
+          if (stopped) throw new Error('stopped');
+          if (step.done) { show(89); return done(); }
+          chunks.push(step.value); loaded += step.value.byteLength;
+          if (expectedSize) show(9 + 80 * Math.min(1, loaded / expectedSize));
+          else show(25);
+          return pump();
+        });
+        return pump();
+      }).catch(err => {
+        if (stopped) throw err;
+        if (retry) throw err;
+        return fetchBundle(fresh(url), true);
+      });
     }
-    function load(url, last, second) {
+    function runBundle(blob, second) {
       if (stopped) return;
-      const script = document.createElement('script');
-      script.async = false;
-      script.src = url;
+      const url = URL.createObjectURL(blob), script = document.createElement('script');
+      script.async = false; script.src = url;
+      script.onload = () => { URL.revokeObjectURL(url); show(90); };
       script.onerror = () => {
-        script.remove();
-        if (second) fail(url); else load(fresh(url), last, true);
-      };
-      script.onload = () => {
-        if (stopped) return;
-        loaded();
-        if (last) {
-          if (!ready) phase('正在准备主菜单…','正在準備主選單…','Preparing the main menu…');
-          return;
-        }
-        const name = url.split('?')[0];
-        if (name === 'js/geo-index.js') {
-          phase('正在加载城市资料和预览…','正在載入城市資料和預覽…','Loading cities and previews…');
-          } else if (name === 'js/maps.js') {
-          phase('正在加载模拟和渲染引擎…','正在載入模擬和繪圖引擎…','Loading simulation and graphics…');
-        } else if (name === 'js/ui.js') {
-          phase('正在加载游戏界面…','正在載入遊戲介面…','Loading interface…');
-        }
-        if (++next === urls.length) start(); else load(urls[next], false);
+        URL.revokeObjectURL(url);
+        if (second) fail('js/boot-bundle.js');
+        else fetchBundle(fresh(bundleURL), true).then(b => runBundle(b, true)).catch(() => fail('js/boot-bundle.js'));
       };
       document.head.appendChild(script);
     }
-    for (const link of styles) style(link.getAttribute('href'), false);
-    for (const url of [...urls, main]) {
-      const link = document.createElement('link');
-      link.rel = 'preload'; link.as = 'script'; link.href = url;
-      document.head.appendChild(link);
-    }
-    for (const url of images) warmImage(url, false);
-    load(urls[0], false);
+    phase('正在下载启动资源…','正在下載啟動資源…','Downloading game resources…');
+    Promise.all([stylesReady, fetchBundle(bundleURL, false)]).then(([, blob]) => {
+      if (stopped) return;
+      show(90);
+      phase('正在启动游戏…','正在啟動遊戲…','Starting game…');
+      runBundle(blob, false);
+    }).catch(() => { if (!finished) fail(''); });
   })();
   </script>
 </body>
