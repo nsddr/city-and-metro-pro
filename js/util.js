@@ -219,7 +219,7 @@ window.CM = window.CM || {};
   };
   U.pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
   // 未开放区域的说明：按参考年份开放，或长期不开放（如军用机场，见区域的 lockNote）
-  U.regionLock = function (rg) { return rg.linkOpen ? '与已开放城区连通后自动解锁' : (rg.open != null ? '参考 ' + rg.open + ' 年开放' : (rg.lockNote || '不开放')); };
+  U.regionLock = function (rg) { return rg.linkOpen ? (rg.open != null && rg.open > CFG.START.y ? '与已开放城区连通后于 ' + rg.open + ' 年起自动解锁' : '与已开放城区连通后自动解锁') : (rg.open != null ? '参考 ' + rg.open + ' 年开放' : (rg.lockNote || '不开放')); };
   // 金额：内部单位为「万 + 本城货币」（广州、杭州为万元，香港为万港元，东京为万日元），显示随当前地图的货币
   // money 可显式指定（地图选择页显示别的地图时用）
   U.fmtMoney = function (wan, digits, money) {

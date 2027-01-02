@@ -230,7 +230,7 @@
         const rg = city.regions[k];
         if (city.regionOpen[k]) continue;
         if (rg.linkOpen) {
-          if (city.regionLinkedToOpen(k)) { city.openRegion(k, y, m); this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') }); roads = true; }
+          if (city.linkOpenEligible(k, y, m) && city.regionLinkedToOpen(k)) { city.openRegion(k, y, m); this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') }); roads = true; }
           continue;
         }
         if (rg.open == null) continue;
@@ -723,7 +723,7 @@
       const rg = city.regions[k];
       if (city.regionOpen[k]) continue;
       if (rg.linkOpen) {
-        if (city.regionLinkedToOpen(k)) {
+        if (city.linkOpenEligible(k, y, m) && city.regionLinkedToOpen(k)) {
           city.openRegion(k, y, m); regionOpened = true;
           this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') });
           this.emit('toast', { kind: 'info', text: '新区域开放：' + rg.name + '（与城区连通）' });
@@ -1619,7 +1619,7 @@
       let linkOpened = false;
       for (let k = 0; k < g.city.regions.length; k++) {
         const rg = g.city.regions[k];
-        if (rg.linkOpen && !g.city.regionOpen[k] && g.city.regionLinkedToOpen(k)) { g.city.openRegion(k, g.clock.y, g.clock.m); linkOpened = true; }
+        if (rg.linkOpen && !g.city.regionOpen[k] && g.city.linkOpenEligible(k, g.clock.y, g.clock.m) && g.city.regionLinkedToOpen(k)) { g.city.openRegion(k, g.clock.y, g.clock.m); linkOpened = true; }
       }
       // 先设置存档年份，再构建一次需求，避免构造器按开局年完整求一遍后立即丢弃。
       g.econ = CM.Economy.restore(s.econ, g.clock);

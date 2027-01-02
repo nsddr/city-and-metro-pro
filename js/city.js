@@ -70,10 +70,10 @@
     this.landmarkOn = new Uint8Array(D.landmarks.length);
     this.terrainYear = startYear;   // 历史海岸线：此年份之后才形成的填海土地仍按水域处理
     this.buildTerrain();
-    // 联通解锁片区：开局若已与已开放城区连通（含 2.5 km 跨江桥隧），随即开放；否则待后续连通时自动解锁。
+    // 联通解锁片区：开局若已与已开放城区连通（含 2.5 km 跨江桥隧），且已到最早开放年份，随即开放；否则待后续连通时自动解锁。
     for (let k = 0; k < this.regions.length; k++) {
       const rg = this.regions[k];
-      if (rg.linkOpen && !this.regionOpen[k] && this.regionLinkedToOpen(k)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [startYear, 1]; }
+      if (rg.linkOpen && !this.regionOpen[k] && this.linkOpenEligible(k, startYear, 1) && this.regionLinkedToOpen(k)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [startYear, 1]; }
     }
     yield;
 
@@ -1334,6 +1334,13 @@
     this.warmLockYears(out);
     return out;
   };
+  // 联通解锁片区可设置最早开放年份（open）：与城区连通只是解锁条件之一，不能早于该年份开放。
+  City.prototype.linkOpenEligible = function (k, year, month) {
+    const rg = this.regions[k];
+    if (!rg || !rg.linkOpen) return false;
+    if (!Number.isFinite(rg.openYm)) return true;
+    return rg.openYm <= U.ymIndex(year, month == null ? 1 : month);
+  };
   // 联通解锁（linkOpen）：目标片区与任一已开放片区通过陆地相邻，或跨过不超过 LOCK_BRIDGE 格水面（2.5 km 江面，含桥隧）相连时返回 true。
   City.prototype.regionLinkedToOpen = function (k) {
     const W = this.W, H = this.H, N = this.N, LF = this.landFrac, reg = this.region, open = this.regionOpen;
@@ -1389,7 +1396,7 @@
   City.prototype.cellLocked = function (c) { return c >= 0 && this.lockState().mask[c] === 1; };
   City.prototype.lockText = function (c) {
     const lk = this.lockState(), y = lk.year[c], k = this.lockRegion(c), rg = this.regions[k];
-    if (rg.linkOpen && !this.regionOpen[k]) return '与已开放城区连通后自动解锁';
+    if (rg.linkOpen && !this.regionOpen[k]) return rg.open != null && rg.open > CFG.START.y ? '与已开放城区连通后于 ' + rg.open + ' 年起自动解锁' : '与已开放城区连通后自动解锁';
     if (this.regionOpen[k]) return y ? '尚未与已开放城区连成一片，参考 ' + y + ' 年连通' : '尚未与已开放城区连成一片';
     return y ? '参考 ' + y + ' 年开放' : (rg.lockNote || '不开放');
   };
@@ -1403,7 +1410,7 @@
   // 区域状态（界面文字）：整片可以建设 / 部分可以建设 / 尚未开放；未开放但被城区包围的规划用地可以建设，开发按参考年份
   City.prototype.regionLockText = function (k) {
     const f = this.lockState().info[k], rg = this.regions[k];
-    if (rg.linkOpen && !this.regionOpen[k]) return '尚未解锁（与已开放城区连通后自动解锁）';
+    if (rg.linkOpen && !this.regionOpen[k]) return '尚未解锁（' + (rg.open != null && rg.open > CFG.START.y ? rg.open + ' 年起与已开放城区连通后自动解锁' : '与已开放城区连通后自动解锁') + '）';
     if (!f.n) return this.regionOpen[k] || rg.open == null ? '已开放' : '可以建设（规划用地，参考 ' + rg.open + ' 年起开发）';
     // 已开放、但与连片城区隔开（不能建设的部分只因尚未连通）
     if (this.regionOpen[k]) {

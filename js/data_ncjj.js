@@ -165,18 +165,18 @@
     ['jinxian','进贤','res',9000,2010,[116.060,28.3317,116.488,28.460],'new'],
     // 青云谱单独成区：放在已有片区之后，只认领城区夹缝里剩余的地块。
     ['qingyunpu','青云谱','mix',9000,2010,[115.883,28.600,115.978,28.634]],
-    // 北扩九江片区：不设“九江”单一区块；永修与扬子洲一样与已开放城区连通后自动解锁，
-    // 其余片区按合理年份开放，可在全城人口达到门槛时提前开放（pop 为提前开放人口门槛）。
-    ['yongxiu','永修','res',9150,2010,JJ_POLYS.yongxiu,undefined,true],
-    ['gongqingdean','共青城与德安','res',9550,2014,JJ_POLYS.gongqingdean],
-    ['lushan','庐山','res',9700,2016,JJ_POLYS.lushan],
-    ['chaisang','柴桑','mix',9850,2017,JJ_POLYS.chaisang],
-    ['jiujiang','九江城区（浔阳、濂溪）','cbd',10050,2018,JJ_POLYS.jiujiang],
-    ['ruichang','瑞昌','ind',10100,2018,JJ_POLYS.ruichang],
-    ['hukou','湖口','ind',10250,2019,JJ_POLYS.hukou],
-    ['duchang','都昌','res',10600,2021,JJ_POLYS.duchang],
-    ['pengze','彭泽','res',10800,2022,JJ_POLYS.pengze],
-    ['jiangbei','江北沿江','res',11000,2022,JJ_POLYS.jiangbei],
+    // 北扩九江片区：不设“九江”单一区块；2020 年前南昌仍在规划主城区，九江片区不开放。
+    // 永修与已开放城区连通后自动解锁，但最早也要到 2020 年；其余片区 2020 年后按年份和人口门槛逐步开放。
+    ['yongxiu','永修','res',10500,2020,JJ_POLYS.yongxiu,undefined,true],
+    ['gongqingdean','共青城与德安','res',10650,2021,JJ_POLYS.gongqingdean],
+    ['lushan','庐山','res',10800,2022,JJ_POLYS.lushan],
+    ['chaisang','柴桑','mix',10950,2023,JJ_POLYS.chaisang],
+    ['jiujiang','九江城区（浔阳、濂溪）','cbd',11100,2024,JJ_POLYS.jiujiang],
+    ['ruichang','瑞昌','ind',11150,2024,JJ_POLYS.ruichang],
+    ['hukou','湖口','ind',11250,2025,JJ_POLYS.hukou],
+    ['duchang','都昌','res',11400,2026,JJ_POLYS.duchang],
+    ['pengze','彭泽','res',11450,2026,JJ_POLYS.pengze],
+    ['jiangbei','江北沿江','res',11550,2027,JJ_POLYS.jiangbei],
   ].map(([id, name, plan, pop, open, bounds, scope, linkOpen]) => ({
     id, name, plan, pop: pop * 1000, open, poly: regionPolys(bounds, scope), ...(linkOpen ? { linkOpen: true } : {}),
   }));

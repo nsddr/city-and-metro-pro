@@ -221,7 +221,7 @@ window.CM = window.CM || {};
   };
   U.pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
   // 未开放区域的说明：按参考年份开放，或长期不开放（如军用机场，见区域的 lockNote）
-  U.regionLock = function (rg) { return rg.linkOpen ? '与已开放城区连通后自动解锁' : (rg.open != null ? '参考 ' + rg.open + ' 年开放' : (rg.lockNote || '不开放')); };
+  U.regionLock = function (rg) { return rg.linkOpen ? (rg.open != null && rg.open > CFG.START.y ? '与已开放城区连通后于 ' + rg.open + ' 年起自动解锁' : '与已开放城区连通后自动解锁') : (rg.open != null ? '参考 ' + rg.open + ' 年开放' : (rg.lockNote || '不开放')); };
   // 金额：内部单位为「万 + 本城货币」（广州、杭州为万元，香港为万港元，东京为万日元），显示随当前地图的货币
   // money 可显式指定（地图选择页显示别的地图时用）
   U.fmtMoney = function (wan, digits, money) {
@@ -16149,18 +16149,18 @@ data.stationNameAliases = {
     ['jinxian','进贤','res',9000,2010,[116.060,28.3317,116.488,28.460],'new'],
     // 青云谱单独成区：放在已有片区之后，只认领城区夹缝里剩余的地块。
     ['qingyunpu','青云谱','mix',9000,2010,[115.883,28.600,115.978,28.634]],
-    // 北扩九江片区：不设“九江”单一区块；永修与扬子洲一样与已开放城区连通后自动解锁，
-    // 其余片区按合理年份开放，可在全城人口达到门槛时提前开放（pop 为提前开放人口门槛）。
-    ['yongxiu','永修','res',9150,2010,JJ_POLYS.yongxiu,undefined,true],
-    ['gongqingdean','共青城与德安','res',9550,2014,JJ_POLYS.gongqingdean],
-    ['lushan','庐山','res',9700,2016,JJ_POLYS.lushan],
-    ['chaisang','柴桑','mix',9850,2017,JJ_POLYS.chaisang],
-    ['jiujiang','九江城区（浔阳、濂溪）','cbd',10050,2018,JJ_POLYS.jiujiang],
-    ['ruichang','瑞昌','ind',10100,2018,JJ_POLYS.ruichang],
-    ['hukou','湖口','ind',10250,2019,JJ_POLYS.hukou],
-    ['duchang','都昌','res',10600,2021,JJ_POLYS.duchang],
-    ['pengze','彭泽','res',10800,2022,JJ_POLYS.pengze],
-    ['jiangbei','江北沿江','res',11000,2022,JJ_POLYS.jiangbei],
+    // 北扩九江片区：不设“九江”单一区块；2020 年前南昌仍在规划主城区，九江片区不开放。
+    // 永修与已开放城区连通后自动解锁，但最早也要到 2020 年；其余片区 2020 年后按年份和人口门槛逐步开放。
+    ['yongxiu','永修','res',10500,2020,JJ_POLYS.yongxiu,undefined,true],
+    ['gongqingdean','共青城与德安','res',10650,2021,JJ_POLYS.gongqingdean],
+    ['lushan','庐山','res',10800,2022,JJ_POLYS.lushan],
+    ['chaisang','柴桑','mix',10950,2023,JJ_POLYS.chaisang],
+    ['jiujiang','九江城区（浔阳、濂溪）','cbd',11100,2024,JJ_POLYS.jiujiang],
+    ['ruichang','瑞昌','ind',11150,2024,JJ_POLYS.ruichang],
+    ['hukou','湖口','ind',11250,2025,JJ_POLYS.hukou],
+    ['duchang','都昌','res',11400,2026,JJ_POLYS.duchang],
+    ['pengze','彭泽','res',11450,2026,JJ_POLYS.pengze],
+    ['jiangbei','江北沿江','res',11550,2027,JJ_POLYS.jiangbei],
   ].map(([id, name, plan, pop, open, bounds, scope, linkOpen]) => ({
     id, name, plan, pop: pop * 1000, open, poly: regionPolys(bounds, scope), ...(linkOpen ? { linkOpen: true } : {}),
   }));
@@ -22627,10 +22627,10 @@ data.stationNameAliases = {
     this.landmarkOn = new Uint8Array(D.landmarks.length);
     this.terrainYear = startYear;   // 历史海岸线：此年份之后才形成的填海土地仍按水域处理
     this.buildTerrain();
-    // 联通解锁片区：开局若已与已开放城区连通（含 2.5 km 跨江桥隧），随即开放；否则待后续连通时自动解锁。
+    // 联通解锁片区：开局若已与已开放城区连通（含 2.5 km 跨江桥隧），且已到最早开放年份，随即开放；否则待后续连通时自动解锁。
     for (let k = 0; k < this.regions.length; k++) {
       const rg = this.regions[k];
-      if (rg.linkOpen && !this.regionOpen[k] && this.regionLinkedToOpen(k)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [startYear, 1]; }
+      if (rg.linkOpen && !this.regionOpen[k] && this.linkOpenEligible(k, startYear, 1) && this.regionLinkedToOpen(k)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [startYear, 1]; }
     }
     yield;
 
@@ -23891,6 +23891,13 @@ data.stationNameAliases = {
     this.warmLockYears(out);
     return out;
   };
+  // 联通解锁片区可设置最早开放年份（open）：与城区连通只是解锁条件之一，不能早于该年份开放。
+  City.prototype.linkOpenEligible = function (k, year, month) {
+    const rg = this.regions[k];
+    if (!rg || !rg.linkOpen) return false;
+    if (!Number.isFinite(rg.openYm)) return true;
+    return rg.openYm <= U.ymIndex(year, month == null ? 1 : month);
+  };
   // 联通解锁（linkOpen）：目标片区与任一已开放片区通过陆地相邻，或跨过不超过 LOCK_BRIDGE 格水面（2.5 km 江面，含桥隧）相连时返回 true。
   City.prototype.regionLinkedToOpen = function (k) {
     const W = this.W, H = this.H, N = this.N, LF = this.landFrac, reg = this.region, open = this.regionOpen;
@@ -23946,7 +23953,7 @@ data.stationNameAliases = {
   City.prototype.cellLocked = function (c) { return c >= 0 && this.lockState().mask[c] === 1; };
   City.prototype.lockText = function (c) {
     const lk = this.lockState(), y = lk.year[c], k = this.lockRegion(c), rg = this.regions[k];
-    if (rg.linkOpen && !this.regionOpen[k]) return '与已开放城区连通后自动解锁';
+    if (rg.linkOpen && !this.regionOpen[k]) return rg.open != null && rg.open > CFG.START.y ? '与已开放城区连通后于 ' + rg.open + ' 年起自动解锁' : '与已开放城区连通后自动解锁';
     if (this.regionOpen[k]) return y ? '尚未与已开放城区连成一片，参考 ' + y + ' 年连通' : '尚未与已开放城区连成一片';
     return y ? '参考 ' + y + ' 年开放' : (rg.lockNote || '不开放');
   };
@@ -23960,7 +23967,7 @@ data.stationNameAliases = {
   // 区域状态（界面文字）：整片可以建设 / 部分可以建设 / 尚未开放；未开放但被城区包围的规划用地可以建设，开发按参考年份
   City.prototype.regionLockText = function (k) {
     const f = this.lockState().info[k], rg = this.regions[k];
-    if (rg.linkOpen && !this.regionOpen[k]) return '尚未解锁（与已开放城区连通后自动解锁）';
+    if (rg.linkOpen && !this.regionOpen[k]) return '尚未解锁（' + (rg.open != null && rg.open > CFG.START.y ? rg.open + ' 年起与已开放城区连通后自动解锁' : '与已开放城区连通后自动解锁') + '）';
     if (!f.n) return this.regionOpen[k] || rg.open == null ? '已开放' : '可以建设（规划用地，参考 ' + rg.open + ' 年起开发）';
     // 已开放、但与连片城区隔开（不能建设的部分只因尚未连通）
     if (this.regionOpen[k]) {
@@ -42788,7 +42795,7 @@ CM.RoadKernel={module,worker:roadKernelWorker};
         const rg = city.regions[k];
         if (city.regionOpen[k]) continue;
         if (rg.linkOpen) {
-          if (city.regionLinkedToOpen(k)) { city.openRegion(k, y, m); this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') }); roads = true; }
+          if (city.linkOpenEligible(k, y, m) && city.regionLinkedToOpen(k)) { city.openRegion(k, y, m); this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') }); roads = true; }
           continue;
         }
         if (rg.open == null) continue;
@@ -43281,7 +43288,7 @@ CM.RoadKernel={module,worker:roadKernelWorker};
       const rg = city.regions[k];
       if (city.regionOpen[k]) continue;
       if (rg.linkOpen) {
-        if (city.regionLinkedToOpen(k)) {
+        if (city.linkOpenEligible(k, y, m) && city.regionLinkedToOpen(k)) {
           city.openRegion(k, y, m); regionOpened = true;
           this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') });
           this.emit('toast', { kind: 'info', text: '新区域开放：' + rg.name + '（与城区连通）' });
@@ -44177,7 +44184,7 @@ CM.RoadKernel={module,worker:roadKernelWorker};
       let linkOpened = false;
       for (let k = 0; k < g.city.regions.length; k++) {
         const rg = g.city.regions[k];
-        if (rg.linkOpen && !g.city.regionOpen[k] && g.city.regionLinkedToOpen(k)) { g.city.openRegion(k, g.clock.y, g.clock.m); linkOpened = true; }
+        if (rg.linkOpen && !g.city.regionOpen[k] && g.city.linkOpenEligible(k, g.clock.y, g.clock.m) && g.city.regionLinkedToOpen(k)) { g.city.openRegion(k, g.clock.y, g.clock.m); linkOpened = true; }
       }
       // 先设置存档年份，再构建一次需求，避免构造器按开局年完整求一遍后立即丢弃。
       g.econ = CM.Economy.restore(s.econ, g.clock);
@@ -46769,7 +46776,7 @@ CM.RoadKernel={module,worker:roadKernelWorker};
 ;
 'use strict';
 // Generated from this web edition's simulation inputs.
-window.CM.SIM_STAMP = 'c5654a4e108da1ab1d8cba180d70fb8c360a9b373716879decc751cec3d9149b';
+window.CM.SIM_STAMP = 'f7fbc178a9a1db8258e98df2aa0e44725cf8d525203461a8eff3c2e6106a3601';
 
 ;
 'use strict';
