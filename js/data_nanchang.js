@@ -22,6 +22,24 @@
   const { lon0, lat0, kx, ky } = geo.proj;
   const point = (lon, lat) => [(lon - lon0) * kx, (lat0 - lat) * ky];
   const box = ([w, s, e, n]) => [[w, n], [e, n], [e, s], [w, s]].map(([lon, lat]) => point(lon, lat));
+  // 扩图新增片区只认领新增范围：从矩形里挖掉旧图占据的格（旧图左上角平移至 (68, 8)，尺寸 148×152），
+  // 旧存档里每一格的片区归属保持不变，新增范围才划给梅岭、小蓝与进贤。
+  const OLD_X0 = 68, OLD_Y0 = 8, OLD_X1 = 68 + 148, OLD_Y1 = 8 + 152;
+  const newAreaBox = bounds => {
+    const pts = box(bounds);
+    const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0]));
+    const y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+    const rect = (a, b, c, d) => (c - a > 0.01 && d - b > 0.01) ? [[a, b], [c, b], [c, d], [a, d]] : null;
+    const cx0 = Math.max(x0, OLD_X0), cx1 = Math.min(x1, OLD_X1);
+    const cy0 = Math.max(y0, OLD_Y0), cy1 = Math.min(y1, OLD_Y1);
+    if (cx0 >= cx1 || cy0 >= cy1) return [pts];   // 与旧图不相交，整块都是新增范围
+    return [
+      rect(x0, y0, x1, cy0),        // 旧图上方
+      rect(x0, cy1, x1, y1),        // 旧图下方
+      rect(x0, cy0, cx0, cy1),      // 旧图左侧
+      rect(cx1, cy0, x1, cy1),      // 旧图右侧
+    ].filter(Boolean);
+  };
   // Key sites follow the real stations / well-known places in the OSM snapshot.
   const sites = [
     ['八一广场',115.89852,28.67822,75,110,'cbd',2010,0.062],
@@ -56,6 +74,12 @@
     ['莲塘',115.94000,28.55000,80,40],
     ['卫东',115.84390,28.69416,45,35],
     ['红谷中大道',115.86210,28.69506,48,52],
+    // 扩图范围（梅岭、小蓝与南昌南站、军山湖与进贤）只登记地名与人口中心，不新增地标建筑，
+    // 避免在没有核实建筑轮廓与保护类型的位置生成压路或类型错误的建筑。
+    ['南昌南站',115.94540,28.50460,4,18],
+    ['梅岭',115.75975,28.78653,6,4],
+    ['军山湖',116.30900,28.63120,5,3],
+    ['进贤',116.23750,28.37910,85,55],
   ].map(([name, lon, lat, pop, jobs, kind, open, demand]) => {
     const [x, y] = point(lon, lat);
     return { name, x, y, pop, jobs, kind, open, demand };
@@ -78,8 +102,12 @@
     ['nanchangxian','莲塘与南昌县','res',4100,2010,[115.900,28.520,115.990,28.600]],
     ['donghu_east','罗家与南昌东站','mix',4100,2010,[115.975,28.600,116.060,28.655]],
     ['airport','昌北机场与经开区北','ind',4100,2010,[115.880,28.810,115.970,28.880]],
-  ].map(([id, name, plan, pop, open, bounds]) => ({
-    id, name, plan, pop: pop * 1000, open, poly: box(bounds),
+    // 扩图新增片区排在旧片区之后：游戏按先后顺序划片，旧城区边界保持不变，新片区只认领新增范围的格。
+    ['meiling','梅岭与湾里','res',4100,2010,[115.5459,28.600,115.820,28.897],'new'],
+    ['xiaolan','小蓝与南昌南站','ind',4100,2010,[115.840,28.3317,116.060,28.600],'new'],
+    ['jinxian','军山湖与进贤','res',4100,2010,[116.060,28.3317,116.488,28.640],'new'],
+  ].map(([id, name, plan, pop, open, bounds, scope]) => ({
+    id, name, plan, pop: pop * 1000, open, poly: scope === 'new' ? newAreaBox(bounds) : box(bounds),
   }));
   const hubs = sites.filter(s => s.kind);
   // 地标建筑用真实名称与真实位置（OSM 建筑/街区/校园中心）；地铁站名不得直接当作建筑地标。
@@ -152,11 +180,14 @@
       id: 'nanchang-hub-' + i, lm: 'nanchang-hub-' + i, n: realBld[name] ? realBld[name].n : name, t: kind, y0: Array.isArray(open) ? open : [open, 1],
       ...(kind === 'rail' || kind === 'air' ? { pax: demand } : { w: demand }),
     })),
+    // 扩图接缝：旧城区左上角平移到 (68, 8)，尺寸 148×152。窄河道按旧原点采样、碎片合并先按旧边界处理，
+    // 保证旧城区的水陆判定与片区归属与第 1 版完全一致。
+    seam: [68, 8, 148, 152], keepGrid: true,
     runways: [], roadYears: {}, bridgeYears: {}, simRoads: [], events, histTasks,
     // OSM 把洪腾高架路的桥面段标成了「洪腾路」，游戏内恢复为真实路名。
     roadNameAliases: { '洪腾路': '洪腾高架路' },
     dataNote: [
-      ['真实地理', 'hist', '赣江与抚河、支流与湖泊、道路与快速路、铁路、公园与林地、地铁站点及地名来自 OpenStreetMap（© OpenStreetMap 贡献者，ODbL 1.0；通过 Overpass API 于 2026-12-26 获取），按 250 m 网格投影，覆盖南昌老城、红谷滩、昌北机场、南昌西站、南昌东站、瑶湖与九龙湖一带。'],
+      ['真实地理', 'hist', '赣江与抚河、支流与湖泊、道路与快速路、铁路、公园与林地、地铁站点及地名来自 OpenStreetMap（© OpenStreetMap 贡献者，ODbL 1.0）：原城区通过 Overpass API 于 2026-12-26 获取，扩充范围通过 OpenFreeMap（© OpenMapTiles）于 2026-12-27 获取，按 250 m 网格投影，覆盖南昌老城、红谷滩、昌北机场、南昌西站、南昌东站、瑶湖、九龙湖，以及向南的小蓝与南昌南站、向西的梅岭与湾里、向东的军山湖与进贤（含进贤站、进贤南站、进贤北站）。'],
       ['史实参考', 'hist', '南昌轨道交通 1 号线 2011 年开工、2015 年开通；2 号线 2017 年首通、2019 年全线；3 号线 2020 年、4 号线 2021 年开通；1、2 号线延长线 2025 年 6 月开通。另参考八一南昌起义、滕王阁、绳金塔、南昌站、南昌西站、南昌东站与昌北机场。年表附有来源链接。'],
       ['估算', 'est', '2010 年人口与就业分布、人口增长曲线、出行率、造价、票价、拨款、运营费用与图内 GDP 为游戏估算。'],
       ['模拟', 'sim', '2010 年之后的城市发展、居民出行选择、道路拥堵、客流与财政结果均为模拟。真实的 1～4 号线不会自动出现；模拟结果不得作为真实南昌交通规划预测。'],
@@ -202,7 +233,13 @@
   };
   (CM.MAP_LIST = CM.MAP_LIST || []).push({
     id: 'nanchang', name: '南昌', title: '南昌 · 2010', sub: '社区地图 · 2010 年起 · 人民币',
-    kind: 'real', region: '中国内地', mapVersion: 1, scenario: 'nanchang-2010', difficulty: 2,
+    kind: 'real', region: '中国内地', mapVersion: 2, scenario: 'nanchang-2010', difficulty: 2,
+    // 第 2 版：向西扩到梅岭与湾里，向南扩到小蓝、向塘与南昌南站，向东扩到军山湖与进贤。
+    // 旧城区要素整体平移（dx/dy 为交通小区边长 4 的倍数），道路、水系、铁路、地名、受保护建筑与默认站名保持原样。
+    extent: [{ from: 1, zone: 4, dx: 68, dy: 8, oldW: 148, oldH: 152, newW: 368, newH: 252,
+      note: '地图向南扩到小蓝与南昌南站，向西扩到梅岭，向东扩到军山湖与进贤',
+      oldRegionIds: ['honggutan','changbei','oldcity','xihu','qingshanhu','gaoxin','hongjiaozhou','jiulonghu','nanchangxian','donghu_east','airport','outer'],
+      oldLandmarkIds: Array.from({ length: 14 }, (_, i) => 'nanchang-hub-' + i) }],
     modes: ['challenge', 'free'], desc: data.briefing.lead, intro: data.briefing.lead,
     tagline: '跨过赣江，连接老城、红谷滩与瑶湖',
     tags: ['赣江', '英雄城', '一江两岸'],

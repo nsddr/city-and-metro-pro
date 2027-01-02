@@ -24,7 +24,9 @@ https://openfreemap.org/ © OpenMapTiles https://openmaptiles.org/ and © OpenSt
 contributors), js/geo_se.js (Seoul), js/geo_mz.js (Macao and Zhuhai),
 js/geo_su.js (Suzhou), js/geo_be.js (Berlin), js/geo_nb.js (Ningbo),
 js/geo_xa.js (Xi'an), js/geo_changsha.js (Changsha, from the Overpass API extract),
-js/geo_nanchang.js (Nanchang, from the Overpass API extract),
+js/geo_nanchang.js (Nanchang, from the Overpass API extract; the expanded area
+around Meiling, Xiaolan, Nanchang South Railway Station, Junshan Lake and Jinxian
+from OpenFreeMap https://openfreemap.org/ © OpenMapTiles https://openmaptiles.org/),
 js/geo_jinan.js (Jinan, from the OSM extract used by the Shandong edition)
 and js/geo_mosike.js (Moscow, from the community edition) contain
 preprocessed OpenStreetMap geographic data, including waterways, roads,
@@ -38,7 +40,7 @@ repository or the deployed game; retain attribution and applicable ODbL terms.
 游戏的非商业使用条款不限制该数据库原许可授予的权利。
 本游戏自有代码的许可与地理数据库许可分别适用。
 
-js/geo_be.js（柏林）、js/geo_nb.js（宁波）、js/geo_xa.js（西安）、js/geo_changsha.js（长沙）、js/geo_nanchang.js（南昌）、js/geo_jinan.js（济南）、js/geo_mosike.js（莫斯科）同样基于 OpenStreetMap 地理数据预处理。
+js/geo_be.js（柏林）、js/geo_nb.js（宁波）、js/geo_xa.js（西安）、js/geo_changsha.js（长沙）、js/geo_nanchang.js（南昌，扩充范围来自 OpenFreeMap © OpenMapTiles）、js/geo_jinan.js（济南）、js/geo_mosike.js（莫斯科）同样基于 OpenStreetMap 地理数据预处理。
 
 OpenCC-JS / offline Simplified and Traditional Chinese display
 -----------------------------------------------------------
