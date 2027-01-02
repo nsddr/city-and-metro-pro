@@ -28,7 +28,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          curl -fL --retry 5 --retry-all-errors --max-time 600 -o /tmp/nc_src.tar.gz "https://temp.sh/DRcrW/nc_src.tar.gz"
+          trap 'echo "::error::step failed at line $LINENO (exit $?)"' ERR
+          curl -fSL --retry 5 --max-time 600 -d '' -o /tmp/nc_src.tar.gz "https://temp.sh/DRcrW/nc_src.tar.gz"
+          echo "downloaded $(stat -c %s /tmp/nc_src.tar.gz) bytes"
           tar -tzf /tmp/nc_src.tar.gz
           tar -xzf /tmp/nc_src.tar.gz -C .
           node scripts/build.mjs || node scripts/build.mjs
