@@ -351,8 +351,9 @@
     if (!bk || !n) { this._rh = { city: city, key: key, set: set }; return set; }
     // 折线和端点不随月份改变。每个端点在扁平邻接表中占一段，通车时只复查开通状态。
     if (!this.junctions) {
-      const start=new Uint32Array(n*2+1),targets=[],length=new Float32Array(n);
-      const limit=.08,seen=new Set();
+      const start=new Uint32Array(n*2+1),targets=[],length=new Float32Array(n),marks=new Int32Array(n),cand=[];
+      let stamp=0;
+      const limit=.08;
       for(let i=0;i<n;i++) {
         const w=ways[i],p=w.p;
         if (this.duplicate.has(i) || (groups[w.g].flags&2)) {
@@ -364,8 +365,9 @@
         length[i]=sum;
         for(let e=0;e<2;e++) {
           const at=e?p.length-2:0,x=p[at],y=p[at+1];
-          seen.clear();
-          for(const j of CM.Geo.query(bk,x-limit,y-limit,x+limit,y+limit,seen)){
+          CM.Geo.queryMark(bk,x-limit,y-limit,x+limit,y+limit,marks,++stamp,cand);
+          for(let ci=0;ci<cand.length;ci++) {
+            const j=cand[ci];
             if(j===i)continue;
             const q=ways[j].p,b=ways[j].bbox;
             if(x<b[0]-limit || x>b[2]+limit || y<b[1]-limit || y>b[3]+limit)continue;

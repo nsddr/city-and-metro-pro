@@ -3298,12 +3298,7 @@
           group('版本'),
           row('megaphone', '更新公告', h('button', { class: 'btn sm', onclick: function () { self.showNews(function () { self.showSettings('about'); }); } }, '查看'), '各版本的主要变化'),
           link('github', '游戏 GitHub 仓库', 'nsddr/city-and-metro-pro', 'https://github.com/nsddr/city-and-metro-pro'),
-          link('atomgit', '游戏 AtomGit 仓库', 'C5TYDolphin/city-and-metro-pro', 'https://atomgit.com/C5TYDolphin/city-and-metro-pro'),
-          group('联系作者'),
-          link('globe', '博客', 'vinsonblog.cn', 'https://vinsonblog.cn/'),
-          link('mail', '邮箱', 'hello@vinsonblog.cn', 'mailto:hello@vinsonblog.cn'),
-          link('youtube', 'YouTube', '@vinson_fung', 'https://youtube.com/@vinson_fung'),
-          link('socialX', 'X', '@vinson_fung', 'https://x.com/vinson_fung')];
+          link('atomgit', '游戏 AtomGit 仓库', 'C5TYDolphin/city-and-metro-pro', 'https://atomgit.com/C5TYDolphin/city-and-metro-pro')];
       },
     };
     const body = h('div', { class: 'set-body' });

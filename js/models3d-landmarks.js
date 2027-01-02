@@ -3612,6 +3612,104 @@
     } return null;
   });
 
+  // ---------------- 南昌 ----------------
+  cities.nanchang = city((K, X, id, lm) => {
+    const { B, N, c, done, colX, colZ, grid } = X;
+    switch (id) {
+      case 'nanchang-hub-0': {   // 八一广场：开阔的铺装广场、草坪与南端的八一南昌起义纪念塔（约 53.6 米），塔身正面朝北
+        const st = c('granite');
+        K.box(0, 0, 116, 62, 0, .3, K.paving);
+        for (const s of [-1, 1]) for (const q of [-1, 1]) K.box(s * 40, q * 20, 24, 11, .3, .3, c('lawn'));
+        for (const [x, z] of [[-55, -27], [-55, 27], [55, -27], [55, 27], [-26, -29], [26, -29], [-26, 29], [26, 29], [-12, -29], [12, -29]]) K.tree(x, z, 4.6);
+        // 三层花岗岩台座与塔身
+        K.steps(0, 8, 44, 44, 4, 2.4);
+        K.box(0, 8, 28, 28, 9.6, 3.4, st); K.box(0, 8, 30, 30, 9.6, .6, K.white);
+        K.box(0, 8, 22, 22, 13, 2.2, st);
+        K.taper(0, 8, 13, 13, 9.6, 9.6, 15.2, 32, st);
+        // 正面（北面，局部 -z）鎏金题字与浮雕带
+        K.box(0, 8 - 5.05, 5.4, .4, 32, 5.2, c('gold'));
+        K.box(0, 8 - 5.02, 3.8, .4, 27.6, 2.8, N ? K.lamp : c('red'));
+        for (const s of [-1, 1]) K.box(s * 4.4, 8 - 5.0, 1.8, .35, 18, 8.4, c('cream'));
+        // 塔顶冠部与步枪、军旗雕塑
+        K.box(0, 8, 11.6, 11.6, 47.2, 2, st); K.box(0, 8, 9, 5, 49.2, 3.6, st);
+        const red = B.mat(N ? 0x8e2018 : 0xd03026, N, 0x6a1a14);
+        K.rod([-1.6, 50, 9], [2.4, 62.4, 9], .55, st); K.rod([2.4, 62.4, 9], [5.4, 61.6, 9], .34, st); K.rod([0.8, 53.6, 9], [1.8, 55.4, 9], .3, st);
+        for (let j = 0; j < 4; j++) K.box(3.4 + j * 2.7, 9, 2.5, .45, 55.4 + (j % 2 ? .55 : 0), 4.6, red);
+        return done(180);
+      }
+      case 'nanchang-hub-1': {   // 滕王阁：赣江东岸，坐东朝西；高台上的三层重檐歇山楼阁，碧瓦丹柱，屋脊两端鸱吻
+        const gr = c('granite'), red = c('red'), green = B.mat(N ? 0x2c5a48 : 0x3d7a62, N, 0x1d3a2e), gold = c('gold');
+        K.box(0, 0, 96, 70, 0, .3, K.paving);
+        // 两级台基与西侧（正面）踏道、望柱栏杆
+        K.box(0, 0, 82, 60, .3, 3.5, gr); K.box(0, 0, 84, 62, 3.8, .5, K.white);
+        K.box(0, 0, 68, 46, 4.3, 4.4, gr); K.box(0, 0, 70, 48, 8.7, .5, K.white);
+        K.steps(0, 25, 26, 10, 7, 1.2);
+        for (let j = -4; j <= 4; j++) for (const z of [-29, 29]) K.cyl(j * 8.6, z, .4, 4.3, 3.3, K.white, .4, 8);
+        for (let j = -3; j <= 3; j++) for (const x of [-40, 40]) K.cyl(x, j * 8.2, .4, 4.3, 3.3, K.white, .4, 8);
+        // 一层回廊
+        K.box(0, 0, 48, 30, 4.3, 13.4, red);
+        K.columns(0, 0, 54, 36, 4.3, 12.9, 10, red);
+        grid(0, 15.5, 44, 9.2, 8.2, 12, 1, 0); grid(0, -15.5, 44, 9.2, 8.2, 12, 1, PI);
+        grid(24.4, 0, 25, 9.2, 8.2, 7, 1, PI / 2); grid(-24.4, 0, 25, 9.2, 8.2, 7, 1, -PI / 2);
+        K.box(0, 0, 52, 34, 4.3, 1.1, c('apricot'));   // 额枋
+        K.roof(0, 0, 68, 46, 17.8, 4.8, green, 1.5);
+        // 二层
+        K.box(0, 0, 38, 24, 22.6, 9.2, red);
+        K.columns(0, 0, 43, 30, 22.6, 8.8, 8, red);
+        grid(0, 12.5, 34, 25.2, 6.2, 9, 1, 0); grid(0, -12.5, 34, 25.2, 6.2, 9, 1, PI);
+        grid(19.4, 0, 19, 25.2, 6.2, 5, 1, PI / 2); grid(-19.4, 0, 19, 25.2, 6.2, 5, 1, -PI / 2);
+        K.box(0, 0, 42, 28, 22.6, 1, c('apricot'));
+        K.roof(0, 0, 54, 38, 31.8, 4.4, green, 1.35);
+        // 三层与顶部歇山屋顶
+        K.box(0, 0, 28, 18, 36.2, 8.2, red);
+        K.columns(0, 0, 32, 23, 36.2, 7.9, 6, red);
+        grid(0, 9.5, 24, 38.6, 5.2, 7, 1, 0); grid(0, -9.5, 24, 38.6, 5.2, 7, 1, PI);
+        grid(14.4, 0, 14, 38.6, 5.2, 5, 1, PI / 2); grid(-14.4, 0, 14, 38.6, 5.2, 5, 1, -PI / 2);
+        K.box(0, 0, 31, 21, 36.2, 1, c('apricot'));
+        K.roof(0, 0, 45, 32, 44.4, 6.6, green, 1.9);
+        K.box(0, 0, 26, 2, 50.6, 1.7, green);
+        for (const s of [-1, 1]) K.box(s * 12.4, 0, 2.2, 2.6, 50.6, 3.6, green);
+        K.cyl(0, 0, 1.1, 52.3, 2.2, gold, 1.1, 10, .35); K.sphere(0, 0, 55, 1.1, 1.5, 1.1, gold);
+        return done(90);
+      }
+      case 'nanchang-hub-3': {   // 秋水广场：赣江边的开放广场与音乐喷泉
+        K.box(0, 0, 128, 68, 0, .3, K.paving);
+        K.box(0, 8, 66, 42, .3, .2, c('water'));
+        for (let j = -3; j <= 3; j++) K.tree(j * 16, -24, 4.4);
+        K.cyl(0, -6, 22, .3, .5, c('granite'), 22, 40, 20); K.cyl(0, -6, 19.4, .8, .25, c('water'), 19.4, 36);
+        const jet = N ? K.lamp : K.cool;
+        for (let j = 0; j < 12; j++) { const a = j / 12 * TAU, r = j % 2 ? 6 : 12, h = j % 3 === 0 ? 15 : 9; K.rod([cos(a) * r, .8, -6 + sin(a) * r], [cos(a) * r, h, -6 + sin(a) * r], .3, jet); }
+        K.rod([0, .8, -6], [0, 18, -6], .45, jet);
+        return done();
+      }
+      case 'nanchang-hub-8': {   // 绳金塔：七层八角楼阁式砖塔，高约 50.9 米，赭红塔身、青瓦出檐，铜金塔刹
+        const body = c('brick'), roof = K.tile, gold = c('gold');
+        K.box(0, 0, 56, 56, 0, .3, K.paving);
+        K.cyl(0, 0, 13.2, 0, 2.2, c('granite'), 13.2, 8);
+        let y = 2.2, r = 8.4;
+        for (let j = 0; j < 7; j++) { const sh = 6.3; K.cyl(0, 0, r, y, sh * .7, body, r, 8, r - .15); K.cyl(0, 0, r + 2.4, y + sh * .66, sh * .18, roof, r + 2.4, 8, r + .5); K.cyl(0, 0, r + .7, y + sh * .86, .3, K.white, r + .7, 8); y += sh; r -= .36; }
+        K.cyl(0, 0, 2.2, y, 2, gold, 2.2, 8, .8); K.rod([0, y + 2, 0], [0, y + 8, 0], .4, gold); K.sphere(0, 0, y + 3.4, 1.1, 1.1, 1.1, gold);
+        for (const [x, z] of [[-20, -15], [20, -15]]) { K.box(x, z, 24, 12, 0, 5.2, c('apricot')); K.roof(x, z, 28, 16, 5.2, 3.4, roof, 1); }
+        return done();
+      }
+      case 'nanchang-hub-12': {   // 南昌国际体育中心：主体育场，红色看台的椭圆碗形场馆，东西两侧白色膜结构挑篷，中间田径场与灯光塔
+        const rx = 66, rz = 50, seat = B.mat(N ? 0x8e3a30 : 0xc0443a, N, 0x6e1e18), can = B.mat(N ? 0x9aa6ad : 0xe9edef, N, 0x5a646c);
+        bowlOf(K, X, rx, rz, 22, seat, true);
+        const n = 44, h = t => 27 + 7 * Math.pow(cos(t), 2), P = (r, t, y) => [cos(t) * rx * r, y, sin(t) * rz * r];
+        for (let j = 0; j < n; j++) {
+          const a = j / n * TAU, b = (j + 1) / n * TAU, m = (a + b) / 2;
+          if (Math.abs(cos(m)) < .55) continue;
+          B.quad(P(1.07, a, h(a)), P(1.07, b, h(b)), P(.66, b, 25.5), P(.66, a, 25.5), can);
+          B.quad(P(.66, b, 25.4), P(.66, a, 25.4), P(1.07, a, h(a) - .4), P(1.07, b, h(b) - .4), can);
+          K.rod(P(1.07, a, h(a)), P(1.0, a, 0), .55, K.concrete);
+        }
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * rx * 1.02, z = sz * rz * 1.02; K.rod([x, 0, z], [x, 44, z], .7, K.concrete); K.box(x, z, 12, 5, 44, 3.4, K.white); }
+        return done();
+      }
+    }
+    return null;
+  });
+
   CM.Models3D.campusMark = {
     mz_um(K) {   // 澳门大学横琴校区：2014 年启用，红砖墙面的岭南风格校舍，中央是白色柱廊的大学会堂，前面是大草坪
       const X = kit(K), b = X.c('brick'); K.box(0, 0, 64, 22, 0, 16, b); K.windows(0, 0, 62, 22, 2, 12, 12, 3); K.box(0, 0, 66, 24, 16, 1, K.white); X.colX(-18, 18, 12.2, 0, 15, 8, .7, K.white); K.box(0, 0, 40, 16, 17, 6, b); K.roof(0, 0, 44, 20, 23, 4, K.slate, 1); K.box(0, 30, 60, 30, 0, .3, X.c('lawn'));

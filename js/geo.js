@@ -337,6 +337,19 @@
     }
     return out;
   };
+  // 同一空间索引的免分配查询：用时间戳数组去重，候选写入 out（道路端点连通性筛查一次要查数万到数十万次，避免每次新建数组/Set）。
+  Geo.queryMark = function (bk, x0, y0, x1, y1, marks, stamp, out) {
+    out.length = 0; const t = bk.tile;
+    const i0 = U.clamp(Math.floor(x0 / t), 0, bk.TW - 1), i1 = U.clamp(Math.floor(x1 / t), 0, bk.TW - 1);
+    const j0 = U.clamp(Math.floor(y0 / t), 0, bk.TH - 1), j1 = U.clamp(Math.floor(y1 / t), 0, bk.TH - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cell = j * bk.TW + i;
+      const ids = bk.offsets ? bk.ids : bk.b[cell];
+      const start = bk.offsets ? bk.offsets[cell] : 0, end = bk.offsets ? bk.offsets[cell + 1] : ids.length;
+      for (let n = start; n < end; n++) { const k = ids[n]; if (marks[k] !== stamp) { marks[k] = stamp; out.push(k); } }
+    }
+    return out;
+  };
   // 位图和后台绘制只取范围内的静态要素。保留原始顺序和整条环线，全图预览直接遍历。
   Geo.visible = function (key, items, x0, y0, x1, y1) {
     const index = Geo.index, grid = index && index.grids[key];

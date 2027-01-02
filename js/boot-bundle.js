@@ -1345,6 +1345,16 @@ window.CM = window.CM || {};
 // 每个版本列出若干条玩家摘要，条数不限：更新小的写两三条，更新大的多写几条。
 (function (CM) { CM.NEWS = [
   {
+    "v": "1.18",
+    "edition": true,
+    "date": "2027-01-02",
+    "title": "优化游戏、修复bug",
+    "items": [
+      "优化游戏",
+      "修复bug"
+    ]
+  },
+  {
     "v": "1.7",
     "edition": true,
     "date": "2027-01-01",
@@ -1825,6 +1835,19 @@ window.CM = window.CM || {};
         const k = ids[n];
         if (!seen.has(k)) { seen.add(k); out.push(k); }
       }
+    }
+    return out;
+  };
+  // 同一空间索引的免分配查询：用时间戳数组去重，候选写入 out（道路端点连通性筛查一次要查数万到数十万次，避免每次新建数组/Set）。
+  Geo.queryMark = function (bk, x0, y0, x1, y1, marks, stamp, out) {
+    out.length = 0; const t = bk.tile;
+    const i0 = U.clamp(Math.floor(x0 / t), 0, bk.TW - 1), i1 = U.clamp(Math.floor(x1 / t), 0, bk.TW - 1);
+    const j0 = U.clamp(Math.floor(y0 / t), 0, bk.TH - 1), j1 = U.clamp(Math.floor(y1 / t), 0, bk.TH - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cell = j * bk.TW + i;
+      const ids = bk.offsets ? bk.ids : bk.b[cell];
+      const start = bk.offsets ? bk.offsets[cell] : 0, end = bk.offsets ? bk.offsets[cell + 1] : ids.length;
+      for (let n = start; n < end; n++) { const k = ids[n]; if (marks[k] !== stamp) { marks[k] = stamp; out.push(k); } }
     }
     return out;
   };
@@ -15720,9 +15743,11 @@ data.stationNameAliases = {
     ['莲塘',115.94000,28.55000,80,40],
     ['卫东',115.84390,28.69416,45,35],
     ['红谷中大道',115.86210,28.69506,48,52],
-    // 扩图范围（梅岭、小蓝与南昌南站、军山湖与进贤）只登记地名与人口中心，不新增地标建筑，
+    // 扩图范围里的梅岭、军山湖与进贤只登记地名与人口中心，不新增地标建筑，
     // 避免在没有核实建筑轮廓与保护类型的位置生成压路或类型错误的建筑。
-    ['南昌南站',115.94540,28.50460,4,18],
+    // 南昌南站由横岗站更名改建，2023 年 12 月 27 日与昌景黄高铁、南昌东站同步启用（京九线并站，铁轨在站旁约 160 m），
+    // 位置取 OSM 的南昌南站点位（156.04, 175.05），与其他火车站一样登记为铁路车站地标，按开通年份出现。
+    ['南昌南站',115.94540,28.50460,4,18,'rail',[2023,12],[[2023,0.8],[2035,3.0]]],
     ['梅岭',115.75975,28.78653,6,4],
     ['军山湖',116.30900,28.63120,5,3],
     ['进贤',116.23750,28.37910,85,55],
@@ -15757,7 +15782,7 @@ data.stationNameAliases = {
   }));
   const hubs = sites.filter(s => s.kind);
   // 地标建筑用真实名称与真实位置（OSM 建筑/街区/校园中心）；地铁站名不得直接当作建筑地标。
-  // 八一广场、滕王阁、绳金塔和昌北机场属于受保护建筑，只能在其下方建地下站；其余广场、商业街区、体育场馆和博览中心为开放公共场所。
+  // 八一广场、滕王阁、绳金塔、南昌国际体育中心和昌北机场属于受保护建筑，只能在其下方建地下站；其余广场、商业街区、体育场馆和博览中心为开放公共场所。
   const realBld = {
     '师大南路': { n: '江西师范大学科学技术学院', at: point(115.91829, 28.68040) },
     '瑶湖西': { n: '江西师范大学（瑶湖校区）', at: point(116.02611, 28.68219) },
@@ -15767,7 +15792,7 @@ data.stationNameAliases = {
     '秋水广场': { n: '秋水广场', at: point(115.854724, 28.684554), public: true },
     '绳金塔': { n: '绳金塔', at: point(115.894950, 28.664269), underground: true },
     '奥体中心': { n: '江西省奥林匹克体育中心', at: point(116.025030, 28.673625), public: true },
-    '国体中心': { n: '南昌国际体育中心', at: point(115.816048, 28.625849), public: true },
+    '国体中心': { n: '南昌国际体育中心', at: point(115.816048, 28.625849), underground: true },
     '国博': { n: '南昌绿地国际博览中心', at: point(115.789812, 28.607631), public: true },
   };
   const terminal = open => Array.isArray(open) ? open[0] + (open[1] - 1) / 12 : open;
@@ -22186,6 +22211,11 @@ data.stationNameAliases = {
     }
     yield;
     if(!opts||!opts.deferGraphs)yield* this.buildGraphsGen();
+    else {
+      // 延迟初始化用的空路网占位：模型构造与需求预热先按空白路网运行，图表在后台生成后再替换。
+      this.walk = { start: new Int32Array(1), to: new Int32Array(0), len: new Float32Array(0), deg: new Int32Array(0) };
+      this.car = { nN: 0, nA: 0, nodeVert: new Int32Array(0), vertNode: new Int32Array(0), arcFrom: new Int32Array(0), arcTo: new Int32Array(0), arcLen: new Float32Array(0), arcCap: new Float32Array(0), arcT0: new Float32Array(0), outStart: new Int32Array(1), outArc: new Int32Array(0), links: [], zoneConn: [], nativePhase: null };
+    }
     this.version++; this.geoVer++;
   };
 
@@ -22615,11 +22645,24 @@ data.stationNameAliases = {
     // 区域：风景区（真实保护区/公园范围）→ 街道 → 所属区 → 外围
     const self = this, regions = this.regions, NONE = 255;
     const rr = new Uint8Array(N).fill(NONE);
+    // 扫描线填充只覆盖要素外包框；逐要素分配并扫描整幅图在双城大地图上很慢，复用一块临时缓冲并只检查、清理外包框内的格。
+    const tmpR = new Uint8Array(N);
     const fillCells = function (feats, k) {
       if (!feats.length) return;
-      const tmp = new Uint8Array(N);
-      Geo.fill(tmp, W, H, 1, feats);
-      for (let c = 0; c < N; c++) if (tmp[c] && rr[c] === NONE) rr[c] = k;
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (const f of feats) {
+        const bb = f.bbox; if (!bb) continue;
+        const a = Math.max(0, Math.floor(bb[0])), b = Math.max(0, Math.floor(bb[1]));
+        const c = Math.min(W - 1, Math.ceil(bb[2])), d = Math.min(H - 1, Math.ceil(bb[3]));
+        if (a < x0) x0 = a; if (b < y0) y0 = b; if (c > x1) x1 = c; if (d > y1) y1 = d;
+      }
+      if (x1 < x0 || y1 < y0) return;
+      Geo.fill(tmpR, W, H, 1, feats);
+      for (let j = y0; j <= y1; j++) {
+        const row = j * W;
+        for (let i = x0; i <= x1; i++) { const c = row + i; if (tmpR[c] && rr[c] === NONE) rr[c] = k; }
+      }
+      for (let j = y0; j <= y1; j++) { const row = j * W; tmpR.fill(0, row + x0, row + x1 + 1); }
     };
     const polyFeats = function (poly) {
       const polys = typeof poly[0][0] === 'number' ? [poly] : poly;
@@ -22691,6 +22734,7 @@ data.stationNameAliases = {
     this.buildHeritage();
     // 区域中心（标注与定位用）与范围
     const sx = new Float64Array(regions.length), sy = new Float64Array(regions.length), sn = new Float64Array(regions.length);
+    const cxs = new Float64Array(regions.length), cys = new Float64Array(regions.length), bxk = new Float64Array(regions.length), byk = new Float64Array(regions.length), bdk = new Float64Array(regions.length);
     const bb = regions.map(function () { return [1e9, 1e9, -1e9, -1e9]; });
     const LM = this.landMax;   // 区域范围与标注按现代陆地（含之后的填海）计算
     for (let c = 0; c < N; c++) {
@@ -22701,22 +22745,32 @@ data.stationNameAliases = {
     }
     regions.forEach(function (rg, k) {
       // 标注点取离质心最近的本区域格，避免落在别的区域上
-      let cx = sn[k] ? sx[k] / sn[k] : W / 2, cy = sn[k] ? sy[k] / sn[k] : H / 2;
-      let best = 1e9, bx = cx, by = cy;
-      for (let c = 0; c < N; c++) if (self.region[c] === k && LM[c] >= 0.5) { const d = U.dist(c % W + 0.5, ((c / W) | 0) + 0.5, cx, cy); if (d < best) { best = d; bx = c % W + 0.5; by = ((c / W) | 0) + 0.5; } }
-      rg.cx = bx; rg.cy = by; rg.bbox = bb[k]; rg.cells = sn[k];
+      cxs[k] = sn[k] ? sx[k] / sn[k] : W / 2; cys[k] = sn[k] ? sy[k] / sn[k] : H / 2;
+      bxk[k] = cxs[k]; byk[k] = cys[k]; bdk[k] = 1e9;
     });
+    // 一次遍历求出每个区域的最近格（原先逐区域重扫全图，双城大地图上是区域数 × 格数）。
+    for (let c = 0; c < N; c++) {
+      if (LM[c] < 0.5) continue;
+      const k = self.region[c], x = c % W + 0.5, y = ((c / W) | 0) + 0.5, d = U.dist(x, y, cxs[k], cys[k]);
+      if (d < bdk[k]) { bdk[k] = d; bxk[k] = x; byk[k] = y; }
+    }
+    regions.forEach(function (rg, k) { rg.cx = bxk[k]; rg.cy = byk[k]; rg.bbox = bb[k]; rg.cells = sn[k]; });
     const ak = regions.findIndex(function (r) { return r.id === 'airport'; });
     this.airportBox = D.airport && ak >= 0 && sn[ak] ? regions[ak].bbox : null;
     // 区名标注位置：所列街道的质心；部分移植地图直接给出坐标 [名称, x, y]。
+    const dlTmp = new Uint8Array(N);
     this.districtLabels = (D.districtLabels || []).map(function (dl) {
       if (typeof dl[1] === 'number' && typeof dl[2] === 'number') return [dl[0], dl[1], dl[2]];
       const names = Array.isArray(dl[1]) ? dl[1] : [dl[1]];
       const feats = Geo.admin.filter(function (f) { return names.indexOf(f.name) >= 0; });
       if (!feats.length) return null;
-      const tmp = new Uint8Array(N); Geo.fill(tmp, W, H, 1, feats);
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (const f of feats) { const b = f.bbox; if (!b) continue; x0 = Math.min(x0, Math.max(0, Math.floor(b[0]))); y0 = Math.min(y0, Math.max(0, Math.floor(b[1]))); x1 = Math.max(x1, Math.min(W - 1, Math.ceil(b[2]))); y1 = Math.max(y1, Math.min(H - 1, Math.ceil(b[3]))); }
+      if (x1 < x0 || y1 < y0) return null;
+      Geo.fill(dlTmp, W, H, 1, feats);
       let x = 0, y = 0, n = 0;
-      for (let c = 0; c < N; c++) if (tmp[c] && self.landFrac[c] >= 0.5) { x += c % W + 0.5; y += ((c / W) | 0) + 0.5; n++; }
+      for (let j = y0; j <= y1; j++) { const row = j * W; for (let i = x0; i <= x1; i++) if (dlTmp[row + i] && self.landFrac[row + i] >= 0.5) { x += i + 0.5; y += j + 0.5; n++; } }
+      for (let j = y0; j <= y1; j++) { const row = j * W; dlTmp.fill(0, row + x0, row + x1 + 1); }
       return n ? [dl[0], x / n, y / n] : null;
     }).filter(Boolean);
     // 建筑避让栅格：水域、道路、铁路处不放建筑（1 支路，2 干道/铁路，3 水域）
@@ -23251,32 +23305,65 @@ data.stationNameAliases = {
       if (contact && (q.length <= 64 || (!edge && !border))) for (const c of q) mask[c] = 0;
     }
   };
+  // 预计开放年份：按尚未开放区域的参考年份依次推演（开放只会让可建设范围变大）。
+  // 双城大地图上逐年份重新计算可建设掩码很重（约 1 秒），先在首帧只算当前掩码与区域标注点，
+  // 年份在后台按年份分段补齐；期间若有玩法逻辑读取 year / ym / info[k].year，则立即同步算完，结果与旧版完全一致。
+  City.prototype.lockYearsGen = function* (lk) {
+    const R = this.regions, n = R.length, N = this.N, mask = lk.mask, open = lk._open, rk = lk._rk;
+    const year = new Uint16Array(N), ym = new Int32Array(N), sim = open.slice();
+    for (const Y of lk._ys) {
+      for (let k = 0; k < n; k++) if (!sim[k] && R[k].openYm <= Y) sim[k] = 1;
+      const m = this.lockMaskFor(sim);
+      for (let c = 0; c < N; c++) if (mask[c] && !ym[c] && !m[c]) { year[c] = Math.floor(Y / 12); ym[c] = Y; }
+      yield;
+    }
+    for (const f of lk.info) f.years = new Map();
+    const LF = this.landFrac;
+    for (let c = 0; c < N; c++) {
+      if (LF[c] < 0.5 || !mask[c]) continue;
+      const f = lk.info[rk[c]];
+      f.years.set(year[c], (f.years.get(year[c]) || 0) + 1);
+    }
+    for (const f of lk.info) {
+      if (!f.n) continue;
+      let bn = 0; f.years.forEach(function (v, y) { if (v > bn) { bn = v; f._year = y; } });
+    }
+    lk._year = year; lk._ym = ym; lk.yearsReady = true;
+    this.lockYearsVer = (this.lockYearsVer || 0) + 1;
+  };
+  City.prototype.warmLockYears = function (lk) {
+    if (lk._warm || lk.yearsReady) return;
+    lk._warm = true;
+    const city = this, step = function () {
+      if (city._lk !== lk || lk.yearsReady) return;
+      try {
+        if (!lk._yg) lk._yg = city.lockYearsGen(lk);
+        const t0 = performance.now();
+        do { const r = lk._yg.next(); if (r.done) { lk._yg = null; break; } } while (performance.now() - t0 < 8);
+      } catch (e) { lk._yg = null; lk.yearsReady = true; return; }
+      if (lk.yearsReady) return;
+      if (window.requestIdleCallback) window.requestIdleCallback(step, { timeout: 400 }); else setTimeout(step, 50);
+    };
+    setTimeout(step, 450);
+  };
   City.prototype.lockState = function () {
     const u = !!this.unlockAll, lk = this._lk;
     if (lk && lk.v === this.lockVer && lk.t === this.terrainVer && lk.u === u && lk.reg === this.region) return lk;
     const R = this.regions, n = R.length, N = this.N, open = new Uint8Array(n);
     for (let k = 0; k < n; k++) open[k] = this.regionOpen[k] || (u && R[k].open != null && !R[k].lockNote && !R[k].scenic) ? 1 : 0;
-    const mask = this.lockMaskFor(open), year = new Uint16Array(N), ym = new Int32Array(N);
-    // 预计开放年份：按尚未开放区域的参考年份依次推演（开放只会让可建设范围变大）
+    const mask = this.lockMaskFor(open);
     const ys = Array.from(new Set(R.filter((rg, k) => !open[k] && Number.isFinite(rg.openYm)).map(rg => rg.openYm))).sort((a, b) => a - b);
-    const sim = open.slice();
-    for (const Y of ys) {
-      for (let k = 0; k < n; k++) if (!sim[k] && R[k].openYm <= Y) sim[k] = 1;
-      const m = this.lockMaskFor(sim);
-      for (let c = 0; c < N; c++) if (mask[c] && !ym[c] && !m[c]) { year[c] = Math.floor(Y / 12); ym[c] = Y; }
-    }
-    // 各区域的未开放部分：格数、可建设格数、标注点（离未开放部分质心最近的格）与最常见的预计开放年份
-    const info = R.map(function () { return { n: 0, b: 0, sx: 0, sy: 0, years: new Map(), x: null, y: null, year: 0, bd: Infinity }; });
+    // 各区域的未开放部分：格数、可建设格数、标注点（离未开放部分质心最近的格）
+    const info = R.map(function () { return { n: 0, b: 0, sx: 0, sy: 0, years: null, x: null, y: null, year: 0, bd: Infinity }; });
     const W = this.W, LF = this.landFrac, rk = new Uint8Array(N);
     for (let c = 0; c < N; c++) {
       if (LF[c] < 0.5) continue;
       const f = info[rk[c] = this.lockRegion(c)];
       if (!mask[c]) { f.b++; continue; }
-      f.n++; f.sx += c % W + 0.5; f.sy += ((c / W) | 0) + 0.5; f.years.set(year[c], (f.years.get(year[c]) || 0) + 1);
+      f.n++; f.sx += c % W + 0.5; f.sy += ((c / W) | 0) + 0.5;
     }
     for (const f of info) {
       if (!f.n) continue;
-      let bn = 0; f.years.forEach(function (v, y) { if (v > bn) { bn = v; f.year = y; } });
       f.cx = f.sx / f.n; f.cy = f.sy / f.n;
     }
     // 标注点：一次遍历，各区域取离未开放部分质心最近的未开放格
@@ -23285,8 +23372,22 @@ data.stationNameAliases = {
       const f = info[rk[c]], x = c % W + 0.5, y = ((c / W) | 0) + 0.5, d = (x - f.cx) * (x - f.cx) + (y - f.cy) * (y - f.cy);
       if (d < f.bd) { f.bd = d; f.x = x; f.y = y; }
     }
-    this._lk = { v: this.lockVer, t: this.terrainVer, u: u, reg: this.region, mask, year, ym, info, over: this.lockOverlay(mask) };
-    return this._lk;
+    const city = this;
+    const out = { v: this.lockVer, t: this.terrainVer, u: u, reg: this.region, mask, info, over: this.lockOverlay(mask), yearsReady: false, _year: null, _ym: null, _open: open, _rk: rk, _ys: ys, _yg: null };
+    const ensureYears = function () {
+      if (out.yearsReady) return;
+      if (out._yg) { while (!out._yg.next().done) { } out._yg = null; }
+      else { const gen = city.lockYearsGen(out); while (!gen.next().done) { } }
+    };
+    for (const f of info) {
+      f._year = 0;
+      Object.defineProperty(f, 'year', { enumerable: true, configurable: true, get: function () { ensureYears(); return f._year; }, set: function (v) { f._year = v; } });
+    }
+    Object.defineProperty(out, 'year', { enumerable: true, configurable: true, get: function () { ensureYears(); return out._year; }, set: function (v) { out._year = v; } });
+    Object.defineProperty(out, 'ym', { enumerable: true, configurable: true, get: function () { ensureYears(); return out._ym; }, set: function (v) { out._ym = v; } });
+    this._lk = out;
+    this.warmLockYears(out);
+    return out;
   };
   // 旧存档兼容（v2.2）：区域开放年份调整、区域拆分或可建设范围改为按格计算后，旧存档里已有的车站与进行中任务的锚点
   // 不会落在未开放区域——所在区域随之开放，所在的连片保持可以建设。只处理落在不能建设的格上的车站与锚点
@@ -41993,8 +42094,11 @@ CM.RoadKernel={module,worker:roadKernelWorker};
       g.city = new CM.City();
       const mayAdvance = !opts.tutorial && opts.mode === 'free';
       const pre = mayAdvance && opts.startYear && Math.round(opts.startYear) > CFG.START.y;
+      const defer = opts.deferSolve && !sync && !pre && !opts.tutorial;
+      // 新局且无开局既有线网：步行/汽车路网（约 1 秒）与小区汇总、设施索引改在后台延迟初始化里生成，缩短进入地图耗时。
+      const deferZones = defer && !(CM.DATA.initialNetwork && CM.DATA.initialNetwork.lines && CM.DATA.initialNetwork.lines.length);
       lp(0.06, '准备地图');
-      yield* g.city.generateGen(g.seed, g.clock.y);
+      yield* g.city.generateGen(g.seed, g.clock.y, deferZones ? { deferGraphs: true } : undefined);
       g.city.clockY = g.clock.y + (g.clock.m - 1) / 12;
       // 首轮需求即使用与读档相同的建设范围，避免全图开局遗漏设施并在读档后突增。
       g.unlockAll = opts.mode === 'free' && !opts.tutorial && !!opts.unlockAll; g.city.unlockAll = g.unlockAll;
@@ -42004,9 +42108,6 @@ CM.RoadKernel={module,worker:roadKernelWorker};
       g.model.setYear(g.clock.y);
       g.model.setDayType(CM.Model.dayType(g.clock.y, g.clock.m, g.clock.d));
       g.traffic = { v: CFG.TRAFFIC_MODEL };
-      const defer = opts.deferSolve && !sync && !pre && !opts.tutorial;
-      // 新局且无开局既有线网：小区汇总与设施索引改在后台延迟初始化里生成，缩短进入地图耗时。
-      const deferZones = defer && !(CM.DATA.initialNetwork && CM.DATA.initialNetwork.lines && CM.DATA.initialNetwork.lines.length);
       if (!deferZones) yield* g.model.buildZonesGen();
       if (!defer) yield* g.model.buildDemandGen(sync);
       g.net = M.empty();
@@ -42021,7 +42122,16 @@ CM.RoadKernel={module,worker:roadKernelWorker};
       if (defer) {
         g.trafficPending = true;
         g._deferZones = deferZones;
+        g._deferGraphs = deferZones;
         g.deferredInit = function* () {
+          if (g._deferGraphs) {
+            const rv0 = g.city.roadVersion;
+            yield* g.city.buildGraphsGen();
+            g.city.roadVersion = rv0;   // 只是补齐路网图，道路本身没有变化：不让地面图层误以为道路更新而重刷一遍
+            g._deferGraphs = false;
+            g.model.road = g.city.car; g.model.roadVer = g.city.roadVersion;
+            g.model.prepareRoad(); g.model.computeArcZones();
+          }
           if (g._deferZones) { yield* g.model.buildZonesGen(); g._deferZones = false; }
           yield* g.model.buildDemandGen(false);
           const acc = yield* g.model.computeAccessGen(g.compiled);
@@ -47916,8 +48026,9 @@ window.CM.SIM_STAMP = '2cb74b44248f62dd669818fb24a1ebc6d066c6619e7ff21bca3d3a709
     if (!bk || !n) { this._rh = { city: city, key: key, set: set }; return set; }
     // 折线和端点不随月份改变。每个端点在扁平邻接表中占一段，通车时只复查开通状态。
     if (!this.junctions) {
-      const start=new Uint32Array(n*2+1),targets=[],length=new Float32Array(n);
-      const limit=.08,seen=new Set();
+      const start=new Uint32Array(n*2+1),targets=[],length=new Float32Array(n),marks=new Int32Array(n),cand=[];
+      let stamp=0;
+      const limit=.08;
       for(let i=0;i<n;i++) {
         const w=ways[i],p=w.p;
         if (this.duplicate.has(i) || (groups[w.g].flags&2)) {
@@ -47929,8 +48040,9 @@ window.CM.SIM_STAMP = '2cb74b44248f62dd669818fb24a1ebc6d066c6619e7ff21bca3d3a709
         length[i]=sum;
         for(let e=0;e<2;e++) {
           const at=e?p.length-2:0,x=p[at],y=p[at+1];
-          seen.clear();
-          for(const j of CM.Geo.query(bk,x-limit,y-limit,x+limit,y+limit,seen)){
+          CM.Geo.queryMark(bk,x-limit,y-limit,x+limit,y+limit,marks,++stamp,cand);
+          for(let ci=0;ci<cand.length;ci++) {
+            const j=cand[ci];
             if(j===i)continue;
             const q=ways[j].p,b=ways[j].bbox;
             if(x<b[0]-limit || x>b[2]+limit || y<b[1]-limit || y>b[3]+limit)continue;
@@ -54675,6 +54787,104 @@ window.THREE = Object.freeze({ACESFilmicToneMapping:et,AddEquation:y,AddOperatio
         return done();
       }
     } return null;
+  });
+
+  // ---------------- 南昌 ----------------
+  cities.nanchang = city((K, X, id, lm) => {
+    const { B, N, c, done, colX, colZ, grid } = X;
+    switch (id) {
+      case 'nanchang-hub-0': {   // 八一广场：开阔的铺装广场、草坪与南端的八一南昌起义纪念塔（约 53.6 米），塔身正面朝北
+        const st = c('granite');
+        K.box(0, 0, 116, 62, 0, .3, K.paving);
+        for (const s of [-1, 1]) for (const q of [-1, 1]) K.box(s * 40, q * 20, 24, 11, .3, .3, c('lawn'));
+        for (const [x, z] of [[-55, -27], [-55, 27], [55, -27], [55, 27], [-26, -29], [26, -29], [-26, 29], [26, 29], [-12, -29], [12, -29]]) K.tree(x, z, 4.6);
+        // 三层花岗岩台座与塔身
+        K.steps(0, 8, 44, 44, 4, 2.4);
+        K.box(0, 8, 28, 28, 9.6, 3.4, st); K.box(0, 8, 30, 30, 9.6, .6, K.white);
+        K.box(0, 8, 22, 22, 13, 2.2, st);
+        K.taper(0, 8, 13, 13, 9.6, 9.6, 15.2, 32, st);
+        // 正面（北面，局部 -z）鎏金题字与浮雕带
+        K.box(0, 8 - 5.05, 5.4, .4, 32, 5.2, c('gold'));
+        K.box(0, 8 - 5.02, 3.8, .4, 27.6, 2.8, N ? K.lamp : c('red'));
+        for (const s of [-1, 1]) K.box(s * 4.4, 8 - 5.0, 1.8, .35, 18, 8.4, c('cream'));
+        // 塔顶冠部与步枪、军旗雕塑
+        K.box(0, 8, 11.6, 11.6, 47.2, 2, st); K.box(0, 8, 9, 5, 49.2, 3.6, st);
+        const red = B.mat(N ? 0x8e2018 : 0xd03026, N, 0x6a1a14);
+        K.rod([-1.6, 50, 9], [2.4, 62.4, 9], .55, st); K.rod([2.4, 62.4, 9], [5.4, 61.6, 9], .34, st); K.rod([0.8, 53.6, 9], [1.8, 55.4, 9], .3, st);
+        for (let j = 0; j < 4; j++) K.box(3.4 + j * 2.7, 9, 2.5, .45, 55.4 + (j % 2 ? .55 : 0), 4.6, red);
+        return done(180);
+      }
+      case 'nanchang-hub-1': {   // 滕王阁：赣江东岸，坐东朝西；高台上的三层重檐歇山楼阁，碧瓦丹柱，屋脊两端鸱吻
+        const gr = c('granite'), red = c('red'), green = B.mat(N ? 0x2c5a48 : 0x3d7a62, N, 0x1d3a2e), gold = c('gold');
+        K.box(0, 0, 96, 70, 0, .3, K.paving);
+        // 两级台基与西侧（正面）踏道、望柱栏杆
+        K.box(0, 0, 82, 60, .3, 3.5, gr); K.box(0, 0, 84, 62, 3.8, .5, K.white);
+        K.box(0, 0, 68, 46, 4.3, 4.4, gr); K.box(0, 0, 70, 48, 8.7, .5, K.white);
+        K.steps(0, 25, 26, 10, 7, 1.2);
+        for (let j = -4; j <= 4; j++) for (const z of [-29, 29]) K.cyl(j * 8.6, z, .4, 4.3, 3.3, K.white, .4, 8);
+        for (let j = -3; j <= 3; j++) for (const x of [-40, 40]) K.cyl(x, j * 8.2, .4, 4.3, 3.3, K.white, .4, 8);
+        // 一层回廊
+        K.box(0, 0, 48, 30, 4.3, 13.4, red);
+        K.columns(0, 0, 54, 36, 4.3, 12.9, 10, red);
+        grid(0, 15.5, 44, 9.2, 8.2, 12, 1, 0); grid(0, -15.5, 44, 9.2, 8.2, 12, 1, PI);
+        grid(24.4, 0, 25, 9.2, 8.2, 7, 1, PI / 2); grid(-24.4, 0, 25, 9.2, 8.2, 7, 1, -PI / 2);
+        K.box(0, 0, 52, 34, 4.3, 1.1, c('apricot'));   // 额枋
+        K.roof(0, 0, 68, 46, 17.8, 4.8, green, 1.5);
+        // 二层
+        K.box(0, 0, 38, 24, 22.6, 9.2, red);
+        K.columns(0, 0, 43, 30, 22.6, 8.8, 8, red);
+        grid(0, 12.5, 34, 25.2, 6.2, 9, 1, 0); grid(0, -12.5, 34, 25.2, 6.2, 9, 1, PI);
+        grid(19.4, 0, 19, 25.2, 6.2, 5, 1, PI / 2); grid(-19.4, 0, 19, 25.2, 6.2, 5, 1, -PI / 2);
+        K.box(0, 0, 42, 28, 22.6, 1, c('apricot'));
+        K.roof(0, 0, 54, 38, 31.8, 4.4, green, 1.35);
+        // 三层与顶部歇山屋顶
+        K.box(0, 0, 28, 18, 36.2, 8.2, red);
+        K.columns(0, 0, 32, 23, 36.2, 7.9, 6, red);
+        grid(0, 9.5, 24, 38.6, 5.2, 7, 1, 0); grid(0, -9.5, 24, 38.6, 5.2, 7, 1, PI);
+        grid(14.4, 0, 14, 38.6, 5.2, 5, 1, PI / 2); grid(-14.4, 0, 14, 38.6, 5.2, 5, 1, -PI / 2);
+        K.box(0, 0, 31, 21, 36.2, 1, c('apricot'));
+        K.roof(0, 0, 45, 32, 44.4, 6.6, green, 1.9);
+        K.box(0, 0, 26, 2, 50.6, 1.7, green);
+        for (const s of [-1, 1]) K.box(s * 12.4, 0, 2.2, 2.6, 50.6, 3.6, green);
+        K.cyl(0, 0, 1.1, 52.3, 2.2, gold, 1.1, 10, .35); K.sphere(0, 0, 55, 1.1, 1.5, 1.1, gold);
+        return done(90);
+      }
+      case 'nanchang-hub-3': {   // 秋水广场：赣江边的开放广场与音乐喷泉
+        K.box(0, 0, 128, 68, 0, .3, K.paving);
+        K.box(0, 8, 66, 42, .3, .2, c('water'));
+        for (let j = -3; j <= 3; j++) K.tree(j * 16, -24, 4.4);
+        K.cyl(0, -6, 22, .3, .5, c('granite'), 22, 40, 20); K.cyl(0, -6, 19.4, .8, .25, c('water'), 19.4, 36);
+        const jet = N ? K.lamp : K.cool;
+        for (let j = 0; j < 12; j++) { const a = j / 12 * TAU, r = j % 2 ? 6 : 12, h = j % 3 === 0 ? 15 : 9; K.rod([cos(a) * r, .8, -6 + sin(a) * r], [cos(a) * r, h, -6 + sin(a) * r], .3, jet); }
+        K.rod([0, .8, -6], [0, 18, -6], .45, jet);
+        return done();
+      }
+      case 'nanchang-hub-8': {   // 绳金塔：七层八角楼阁式砖塔，高约 50.9 米，赭红塔身、青瓦出檐，铜金塔刹
+        const body = c('brick'), roof = K.tile, gold = c('gold');
+        K.box(0, 0, 56, 56, 0, .3, K.paving);
+        K.cyl(0, 0, 13.2, 0, 2.2, c('granite'), 13.2, 8);
+        let y = 2.2, r = 8.4;
+        for (let j = 0; j < 7; j++) { const sh = 6.3; K.cyl(0, 0, r, y, sh * .7, body, r, 8, r - .15); K.cyl(0, 0, r + 2.4, y + sh * .66, sh * .18, roof, r + 2.4, 8, r + .5); K.cyl(0, 0, r + .7, y + sh * .86, .3, K.white, r + .7, 8); y += sh; r -= .36; }
+        K.cyl(0, 0, 2.2, y, 2, gold, 2.2, 8, .8); K.rod([0, y + 2, 0], [0, y + 8, 0], .4, gold); K.sphere(0, 0, y + 3.4, 1.1, 1.1, 1.1, gold);
+        for (const [x, z] of [[-20, -15], [20, -15]]) { K.box(x, z, 24, 12, 0, 5.2, c('apricot')); K.roof(x, z, 28, 16, 5.2, 3.4, roof, 1); }
+        return done();
+      }
+      case 'nanchang-hub-12': {   // 南昌国际体育中心：主体育场，红色看台的椭圆碗形场馆，东西两侧白色膜结构挑篷，中间田径场与灯光塔
+        const rx = 66, rz = 50, seat = B.mat(N ? 0x8e3a30 : 0xc0443a, N, 0x6e1e18), can = B.mat(N ? 0x9aa6ad : 0xe9edef, N, 0x5a646c);
+        bowlOf(K, X, rx, rz, 22, seat, true);
+        const n = 44, h = t => 27 + 7 * Math.pow(cos(t), 2), P = (r, t, y) => [cos(t) * rx * r, y, sin(t) * rz * r];
+        for (let j = 0; j < n; j++) {
+          const a = j / n * TAU, b = (j + 1) / n * TAU, m = (a + b) / 2;
+          if (Math.abs(cos(m)) < .55) continue;
+          B.quad(P(1.07, a, h(a)), P(1.07, b, h(b)), P(.66, b, 25.5), P(.66, a, 25.5), can);
+          B.quad(P(.66, b, 25.4), P(.66, a, 25.4), P(1.07, a, h(a) - .4), P(1.07, b, h(b) - .4), can);
+          K.rod(P(1.07, a, h(a)), P(1.0, a, 0), .55, K.concrete);
+        }
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = sx * rx * 1.02, z = sz * rz * 1.02; K.rod([x, 0, z], [x, 44, z], .7, K.concrete); K.box(x, z, 12, 5, 44, 3.4, K.white); }
+        return done();
+      }
+    }
+    return null;
   });
 
   CM.Models3D.campusMark = {
@@ -61683,7 +61893,15 @@ window.CM.landmarkFiles={
       for (let k = 0; k < J.length; k++) (J[k].dash ? bd : bs).poly(J[k].p, off + k, 0, false);
       lineLayer(this, 'joinDash', -83.5, bd, { ww: 0.04, wp: 2, vis: 2, stWrite: ST.railDash, once: true });
       lineLayer(this, 'joinCase', -83.4, bs, { ww: 0.05, wp: 2.6, vis: 2 }); lineLayer(this, 'joinCore', -83.3, bs, { ww: 0.025, wp: 1.2, vis: 2 }); }
-    // 道路：按等级、桥梁、匝道、隧道分组（编号 = 道路组序号，通车与否查表）；支路按所在格是否已有街道查表
+    // 道路图层与道路显示表较重（双城大地图约 1.5 秒），先让底图、水域、绿地、铁路与 3D 建筑第一帧显示出来，
+    // 随后下一帧再补上道路并刷新通车标记，缩短进入地图的等待。
+    this._pendingRoad = true; this._roadAt = performance.now() + 120;
+    // 未开放区域
+    const lk = this.layer('lock', -60, this.unit, this.mat('lock', { stAvoid: ST.water })); lk.mesh.scale.set(W, 1, H); lk.mesh.updateMatrix(); lk.mat.uniforms.uSize.value.set(W, H); lk.mesh.visible = false;
+    this.buildMs = Math.round(performance.now() - t0);
+  };
+  GroundGL.prototype.buildRoadStatic = function () {
+    const city = this.city, Geo = CM.Geo, self = this;
     { const by = { 2: new LineBuf(), 3: new LineBuf(), 4: new LineBuf(), link: new LineBuf(), tun: new LineBuf(), b1: new LineBuf(), b2: new LineBuf(), b3: new LineBuf(), b4: new LineBuf() };
       // 显示编号按路段（v4.1：同一条路里孤立的碎段、未通车桥梁两头的断头引道可以单独隐去），填海拆段按（路段, 片区）另编
       const pairs = this.roadPairs = [], pairIdx = new Map(), nW = (city.roadWays || []).length;
@@ -61720,9 +61938,9 @@ window.CM.landmarkFiles={
         road('b'+cls,by['b'+cls],rank,cls,wp,true);
       }
       lineLayer(this, 'tunnel', -64, by.tun, { ww: 0.05, wp: 1.6, vis: 2, stWrite: ST.tunnel, once: true }); }
-    // 未开放区域
-    const lk = this.layer('lock', -60, this.unit, this.mat('lock', { stAvoid: ST.water })); lk.mesh.scale.set(W, 1, H); lk.mesh.updateMatrix(); lk.mat.uniforms.uSize.value.set(W, H); lk.mesh.visible = false;
-    this.buildMs = Math.round(performance.now() - t0);
+    if (this.cellTex) for (const n of ['stCase', 'stCore']) { const L = this.layers.get(n); if (L) { L.mat.uniforms.uFlags.value = this.cellTex; L.mat.uniforms.uFlagsW.value = this.W; } }
+    this._pendingRoad = false;
+    this._roadBuilt = (this._roadBuilt || 0) + 1;
   };
 
   // ---------------- 随时间变化的部分 ----------------
@@ -61792,7 +62010,7 @@ window.CM.landmarkFiles={
   GroundGL.prototype.syncFlags = function (R) {
     const g = R.game, city = g.city, Geo = CM.Geo;
     const rv = city.roadVersion + ':' + city.terrainVer + ':' + Math.floor((city.version || 0) / 12);   // 填海成陆时也要刷新（填海土地上的路段）；城区每发展约一年再查一次孤立碎段
-    if (this.sig.road !== rv) {
+    if (this.sig.road !== rv && !this._pendingRoad) {
       this.sig.road = rv;
       this.groundVersion++;
       const ways = city.roadWays || [], nW = ways.length, pairs = this.roadPairs || [], R0 = CM.DATA.reclaim || [], visible = CM.RoadPlan.visible(city);
@@ -62113,6 +62331,7 @@ window.CM.landmarkFiles={
   GroundGL.prototype.sync = function (R, alpha) {
     const city = R.game.city;
     if (this.city !== city) this.buildStatic(R);
+    if (this._pendingRoad && performance.now() >= this._roadAt) { this.buildRoadStatic(); this.sig.road = ''; }
     this.surface = R.th; this.surfaceKey = R.themeName;
     this.S.uNight.value = R.th.night ? 1 : 0;
     const L=this.V.sunDir;
@@ -70395,14 +70614,19 @@ window.CM.landmarkFiles={
     this.labA = U.clamp((this.labA == null ? (this.labelsOn ? 1 : 0) : this.labA) + (this.labelsOn ? step : -step), 0, 1);
     this.mapLabA = U.clamp((this.mapLabA == null ? (this.mapLabelsOn !== false ? 1 : 0) : this.mapLabA) + (this.mapLabelsOn !== false ? step : -step), 0, 1);
     if (this.labA < 0.01 && this.mapLabA < 0.01 && !this.labelsOn && this.mapLabelsOn === false && this.layer === 'none') { this.labelImage = null; return; }
-    const sig = [this.w, this.h, this.dpr, this.cam.under, this.tEase > 0.5, this.bFade > 0.5, g.city.version, g.clock.y, g.clock.m, g.netVersion, this.layer, AX.flag(), this.themeName, document.fonts ? document.fonts.status : '', this.layerSig(), !!this.labelsOn, this.mapLabelsOn !== false, !!CM.Settings.get('lineTags'), this._underBoxes?.length || 0].join('|');
+    const sig = [this.w, this.h, this.dpr, this.cam.under, this.tEase > 0.5, this.bFade > 0.5, g.city.version, g.clock.y, g.clock.m, g.netVersion, this.layer, AX.flag(), this.themeName, document.fonts ? document.fonts.status : '', this.layerSig(), !!this.labelsOn, this.mapLabelsOn !== false, !!CM.Settings.get('lineTags'), this._underBoxes?.length || 0, g.city.lockYearsVer || 0].join('|');
     const camKey = this.z + ':' + this.ox + ':' + this.oy + ':' + this.hs + ':' + this.projKey, now = performance.now(), moving = camKey !== this._lblCam;
     this._lblCam = camKey;
     let L = this.labelImage;
     let redo = !L || !L.items || L.sig !== sig || L.C !== this.drawnC;
     if (!redo && L.cam !== camKey) redo = !moving || now - L.at >= 110;
-    if (!redo && L.more) redo = now - L.at >= 50;
-    if (redo) L = this.labelImage = this.layoutLabels(ui, sig, camKey, now, moving);
+    if (!redo && L.more) redo = now - L.at >= 40;
+    if (redo) {
+      // 首次进入地图时标注字形很多：先排一小批让画面立刻出来，其余字形在随后几帧补齐，避免首帧一次性绘制全部名称。
+      const gentle = !L || this._lblProgressive || this.frame <= 2;
+      L = this.labelImage = this.layoutLabels(ui, sig, camKey, now, moving, gentle);
+      this._lblProgressive = !!L.more;
+    }
     // 每帧贴图
     const W = this.w, H = this.h, dpr = this.dpr, tmp = this._lblTmp || (this._lblTmp = { x: 0, y: 0 }), stPx = this.stPx, A = [this.labA, this.mapLabA, 1];
     for (const it of L.items) {
@@ -70429,9 +70653,9 @@ window.CM.landmarkFiles={
     }
     ctx.globalAlpha = 1;
   };
-  Renderer.prototype.layoutLabels = function (ui, sig, camKey, now, moving) {
+  Renderer.prototype.layoutLabels = function (ui, sig, camKey, now, moving, gentle) {
     const g = this.game, z = this.z, v = this.view, city = g.city, items = [], tmp = {};
-    this.labelsBegin(moving ? 70 : 800);
+    this.labelsBegin(moving ? 70 : gentle ? 96 : 800);
     // 避让网格：48 px 一格；矩形存在类型数组里，排版不产生垃圾
     const tile = 48, GW = Math.ceil(this.w / tile) + 3, GH = Math.ceil(this.h / tile) + 3;
     let G = this._lblGrid;
@@ -70622,7 +70846,9 @@ window.CM.landmarkFiles={
         if (cx < v.x0 || cx > v.x1 || cy < v.y0 || cy > v.y1) continue;
         const p = this.P(cx, cy, 0);
         // 地图上只写简短状态（v3.1 玩家建议：以前把整句说明写在地图上太长）；完整说明在悬停提示与区域页
-        const text = '🔒 ' + rg.name.replace(/（.*）/, '') + ' · ' + (f.year ? '参考 ' + f.year + ' 年开放' : (rg.passOnly ? '可穿过，不能设站' : '不开放'));
+        // 预计开放年份在后台按年份补齐（大地图约 1 秒）；未算完时先不写年份，算完后由 sig 刷新文字，避免首帧长时间卡住。
+        const ytxt = !LK.yearsReady ? '' : f.year ? ' · 参考 ' + f.year + ' 年开放' : ' · ' + (rg.passOnly ? '可穿过，不能设站' : '不开放');
+        const text = '🔒 ' + rg.name.replace(/（.*）/, '') + ytxt;
         const w = this.textW(TYPE.meta, text);
         // 靠近地图边缘的区域：标签整体收进地图范围，不越出边界
         const xl = this.P(0, cy, 0).x + w / 2 + 6, xr = this.P(CFG.W, cy, 0).x - w / 2 - 6;
@@ -81018,12 +81244,7 @@ window.CM.landmarkFiles={
           group('版本'),
           row('megaphone', '更新公告', h('button', { class: 'btn sm', onclick: function () { self.showNews(function () { self.showSettings('about'); }); } }, '查看'), '各版本的主要变化'),
           link('github', '游戏 GitHub 仓库', 'nsddr/city-and-metro-pro', 'https://github.com/nsddr/city-and-metro-pro'),
-          link('atomgit', '游戏 AtomGit 仓库', 'C5TYDolphin/city-and-metro-pro', 'https://atomgit.com/C5TYDolphin/city-and-metro-pro'),
-          group('联系作者'),
-          link('globe', '博客', 'vinsonblog.cn', 'https://vinsonblog.cn/'),
-          link('mail', '邮箱', 'hello@vinsonblog.cn', 'mailto:hello@vinsonblog.cn'),
-          link('youtube', 'YouTube', '@vinson_fung', 'https://youtube.com/@vinson_fung'),
-          link('socialX', 'X', '@vinson_fung', 'https://x.com/vinson_fung')];
+          link('atomgit', '游戏 AtomGit 仓库', 'C5TYDolphin/city-and-metro-pro', 'https://atomgit.com/C5TYDolphin/city-and-metro-pro')];
       },
     };
     const body = h('div', { class: 'set-body' });

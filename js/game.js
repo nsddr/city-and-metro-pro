@@ -64,8 +64,11 @@
       g.city = new CM.City();
       const mayAdvance = !opts.tutorial && opts.mode === 'free';
       const pre = mayAdvance && opts.startYear && Math.round(opts.startYear) > CFG.START.y;
+      const defer = opts.deferSolve && !sync && !pre && !opts.tutorial;
+      // 新局且无开局既有线网：步行/汽车路网（约 1 秒）与小区汇总、设施索引改在后台延迟初始化里生成，缩短进入地图耗时。
+      const deferZones = defer && !(CM.DATA.initialNetwork && CM.DATA.initialNetwork.lines && CM.DATA.initialNetwork.lines.length);
       lp(0.06, '准备地图');
-      yield* g.city.generateGen(g.seed, g.clock.y);
+      yield* g.city.generateGen(g.seed, g.clock.y, deferZones ? { deferGraphs: true } : undefined);
       g.city.clockY = g.clock.y + (g.clock.m - 1) / 12;
       // 首轮需求即使用与读档相同的建设范围，避免全图开局遗漏设施并在读档后突增。
       g.unlockAll = opts.mode === 'free' && !opts.tutorial && !!opts.unlockAll; g.city.unlockAll = g.unlockAll;
@@ -75,9 +78,6 @@
       g.model.setYear(g.clock.y);
       g.model.setDayType(CM.Model.dayType(g.clock.y, g.clock.m, g.clock.d));
       g.traffic = { v: CFG.TRAFFIC_MODEL };
-      const defer = opts.deferSolve && !sync && !pre && !opts.tutorial;
-      // 新局且无开局既有线网：小区汇总与设施索引改在后台延迟初始化里生成，缩短进入地图耗时。
-      const deferZones = defer && !(CM.DATA.initialNetwork && CM.DATA.initialNetwork.lines && CM.DATA.initialNetwork.lines.length);
       if (!deferZones) yield* g.model.buildZonesGen();
       if (!defer) yield* g.model.buildDemandGen(sync);
       g.net = M.empty();
@@ -92,7 +92,16 @@
       if (defer) {
         g.trafficPending = true;
         g._deferZones = deferZones;
+        g._deferGraphs = deferZones;
         g.deferredInit = function* () {
+          if (g._deferGraphs) {
+            const rv0 = g.city.roadVersion;
+            yield* g.city.buildGraphsGen();
+            g.city.roadVersion = rv0;   // 只是补齐路网图，道路本身没有变化：不让地面图层误以为道路更新而重刷一遍
+            g._deferGraphs = false;
+            g.model.road = g.city.car; g.model.roadVer = g.city.roadVersion;
+            g.model.prepareRoad(); g.model.computeArcZones();
+          }
           if (g._deferZones) { yield* g.model.buildZonesGen(); g._deferZones = false; }
           yield* g.model.buildDemandGen(false);
           const acc = yield* g.model.computeAccessGen(g.compiled);

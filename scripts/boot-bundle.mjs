@@ -5,6 +5,7 @@ import path from 'node:path';
 // 这样线上只需一次请求即可开始执行，不需要为 160 多个脚本逐个等待跨洋往返；
 // 各城市地理文件仍通过 type="application/city-metro-geo" 保持按需加载。
 export async function bootBundle(root, write = false) {
+  const { gzipSync } = await import('node:zlib');
   const html = await readFile(path.join(root, 'index.html'), 'utf8');
   const template = html.match(/<template id="startup">([\s\S]*?)<\/template>/);
   if (!template) throw new Error('入口缺少启动脚本模板');
@@ -25,6 +26,8 @@ export async function bootBundle(root, write = false) {
   const cssOutput = '/* 由 scripts/boot-bundle.mjs 按 index.html 样式列表顺序合并生成，请勿手改。 */\n' + cssParts.join('\n');
   if (write) {
     await writeFile(path.join(root, 'js/boot-bundle.js'), output);
+    // 预压缩副本：线上首开只下载约五分之一体积，浏览器端用 DecompressionStream 解压（旧浏览器回退普通 js）。
+    await writeFile(path.join(root, 'js/boot-bundle.js.gz'), gzipSync(Buffer.from(output, 'utf8'), { level: 9 }));
     await writeFile(path.join(root, 'js/boot-bundle.size'), size);
     await writeFile(path.join(root, 'css/boot-bundle.css'), cssOutput);
   } else {

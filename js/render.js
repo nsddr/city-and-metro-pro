@@ -8098,14 +8098,19 @@
     this.labA = U.clamp((this.labA == null ? (this.labelsOn ? 1 : 0) : this.labA) + (this.labelsOn ? step : -step), 0, 1);
     this.mapLabA = U.clamp((this.mapLabA == null ? (this.mapLabelsOn !== false ? 1 : 0) : this.mapLabA) + (this.mapLabelsOn !== false ? step : -step), 0, 1);
     if (this.labA < 0.01 && this.mapLabA < 0.01 && !this.labelsOn && this.mapLabelsOn === false && this.layer === 'none') { this.labelImage = null; return; }
-    const sig = [this.w, this.h, this.dpr, this.cam.under, this.tEase > 0.5, this.bFade > 0.5, g.city.version, g.clock.y, g.clock.m, g.netVersion, this.layer, AX.flag(), this.themeName, document.fonts ? document.fonts.status : '', this.layerSig(), !!this.labelsOn, this.mapLabelsOn !== false, !!CM.Settings.get('lineTags'), this._underBoxes?.length || 0].join('|');
+    const sig = [this.w, this.h, this.dpr, this.cam.under, this.tEase > 0.5, this.bFade > 0.5, g.city.version, g.clock.y, g.clock.m, g.netVersion, this.layer, AX.flag(), this.themeName, document.fonts ? document.fonts.status : '', this.layerSig(), !!this.labelsOn, this.mapLabelsOn !== false, !!CM.Settings.get('lineTags'), this._underBoxes?.length || 0, g.city.lockYearsVer || 0].join('|');
     const camKey = this.z + ':' + this.ox + ':' + this.oy + ':' + this.hs + ':' + this.projKey, now = performance.now(), moving = camKey !== this._lblCam;
     this._lblCam = camKey;
     let L = this.labelImage;
     let redo = !L || !L.items || L.sig !== sig || L.C !== this.drawnC;
     if (!redo && L.cam !== camKey) redo = !moving || now - L.at >= 110;
-    if (!redo && L.more) redo = now - L.at >= 50;
-    if (redo) L = this.labelImage = this.layoutLabels(ui, sig, camKey, now, moving);
+    if (!redo && L.more) redo = now - L.at >= 40;
+    if (redo) {
+      // 首次进入地图时标注字形很多：先排一小批让画面立刻出来，其余字形在随后几帧补齐，避免首帧一次性绘制全部名称。
+      const gentle = !L || this._lblProgressive || this.frame <= 2;
+      L = this.labelImage = this.layoutLabels(ui, sig, camKey, now, moving, gentle);
+      this._lblProgressive = !!L.more;
+    }
     // 每帧贴图
     const W = this.w, H = this.h, dpr = this.dpr, tmp = this._lblTmp || (this._lblTmp = { x: 0, y: 0 }), stPx = this.stPx, A = [this.labA, this.mapLabA, 1];
     for (const it of L.items) {
@@ -8132,9 +8137,9 @@
     }
     ctx.globalAlpha = 1;
   };
-  Renderer.prototype.layoutLabels = function (ui, sig, camKey, now, moving) {
+  Renderer.prototype.layoutLabels = function (ui, sig, camKey, now, moving, gentle) {
     const g = this.game, z = this.z, v = this.view, city = g.city, items = [], tmp = {};
-    this.labelsBegin(moving ? 70 : 800);
+    this.labelsBegin(moving ? 70 : gentle ? 96 : 800);
     // 避让网格：48 px 一格；矩形存在类型数组里，排版不产生垃圾
     const tile = 48, GW = Math.ceil(this.w / tile) + 3, GH = Math.ceil(this.h / tile) + 3;
     let G = this._lblGrid;
@@ -8325,7 +8330,9 @@
         if (cx < v.x0 || cx > v.x1 || cy < v.y0 || cy > v.y1) continue;
         const p = this.P(cx, cy, 0);
         // 地图上只写简短状态（v3.1 玩家建议：以前把整句说明写在地图上太长）；完整说明在悬停提示与区域页
-        const text = '🔒 ' + rg.name.replace(/（.*）/, '') + ' · ' + (f.year ? '参考 ' + f.year + ' 年开放' : (rg.passOnly ? '可穿过，不能设站' : '不开放'));
+        // 预计开放年份在后台按年份补齐（大地图约 1 秒）；未算完时先不写年份，算完后由 sig 刷新文字，避免首帧长时间卡住。
+        const ytxt = !LK.yearsReady ? '' : f.year ? ' · 参考 ' + f.year + ' 年开放' : ' · ' + (rg.passOnly ? '可穿过，不能设站' : '不开放');
+        const text = '🔒 ' + rg.name.replace(/（.*）/, '') + ytxt;
         const w = this.textW(TYPE.meta, text);
         // 靠近地图边缘的区域：标签整体收进地图范围，不越出边界
         const xl = this.P(0, cy, 0).x + w / 2 + 6, xr = this.P(CFG.W, cy, 0).x - w / 2 - 6;

@@ -679,7 +679,15 @@
       for (let k = 0; k < J.length; k++) (J[k].dash ? bd : bs).poly(J[k].p, off + k, 0, false);
       lineLayer(this, 'joinDash', -83.5, bd, { ww: 0.04, wp: 2, vis: 2, stWrite: ST.railDash, once: true });
       lineLayer(this, 'joinCase', -83.4, bs, { ww: 0.05, wp: 2.6, vis: 2 }); lineLayer(this, 'joinCore', -83.3, bs, { ww: 0.025, wp: 1.2, vis: 2 }); }
-    // 道路：按等级、桥梁、匝道、隧道分组（编号 = 道路组序号，通车与否查表）；支路按所在格是否已有街道查表
+    // 道路图层与道路显示表较重（双城大地图约 1.5 秒），先让底图、水域、绿地、铁路与 3D 建筑第一帧显示出来，
+    // 随后下一帧再补上道路并刷新通车标记，缩短进入地图的等待。
+    this._pendingRoad = true; this._roadAt = performance.now() + 120;
+    // 未开放区域
+    const lk = this.layer('lock', -60, this.unit, this.mat('lock', { stAvoid: ST.water })); lk.mesh.scale.set(W, 1, H); lk.mesh.updateMatrix(); lk.mat.uniforms.uSize.value.set(W, H); lk.mesh.visible = false;
+    this.buildMs = Math.round(performance.now() - t0);
+  };
+  GroundGL.prototype.buildRoadStatic = function () {
+    const city = this.city, Geo = CM.Geo, self = this;
     { const by = { 2: new LineBuf(), 3: new LineBuf(), 4: new LineBuf(), link: new LineBuf(), tun: new LineBuf(), b1: new LineBuf(), b2: new LineBuf(), b3: new LineBuf(), b4: new LineBuf() };
       // 显示编号按路段（v4.1：同一条路里孤立的碎段、未通车桥梁两头的断头引道可以单独隐去），填海拆段按（路段, 片区）另编
       const pairs = this.roadPairs = [], pairIdx = new Map(), nW = (city.roadWays || []).length;
@@ -716,9 +724,9 @@
         road('b'+cls,by['b'+cls],rank,cls,wp,true);
       }
       lineLayer(this, 'tunnel', -64, by.tun, { ww: 0.05, wp: 1.6, vis: 2, stWrite: ST.tunnel, once: true }); }
-    // 未开放区域
-    const lk = this.layer('lock', -60, this.unit, this.mat('lock', { stAvoid: ST.water })); lk.mesh.scale.set(W, 1, H); lk.mesh.updateMatrix(); lk.mat.uniforms.uSize.value.set(W, H); lk.mesh.visible = false;
-    this.buildMs = Math.round(performance.now() - t0);
+    if (this.cellTex) for (const n of ['stCase', 'stCore']) { const L = this.layers.get(n); if (L) { L.mat.uniforms.uFlags.value = this.cellTex; L.mat.uniforms.uFlagsW.value = this.W; } }
+    this._pendingRoad = false;
+    this._roadBuilt = (this._roadBuilt || 0) + 1;
   };
 
   // ---------------- 随时间变化的部分 ----------------
@@ -788,7 +796,7 @@
   GroundGL.prototype.syncFlags = function (R) {
     const g = R.game, city = g.city, Geo = CM.Geo;
     const rv = city.roadVersion + ':' + city.terrainVer + ':' + Math.floor((city.version || 0) / 12);   // 填海成陆时也要刷新（填海土地上的路段）；城区每发展约一年再查一次孤立碎段
-    if (this.sig.road !== rv) {
+    if (this.sig.road !== rv && !this._pendingRoad) {
       this.sig.road = rv;
       this.groundVersion++;
       const ways = city.roadWays || [], nW = ways.length, pairs = this.roadPairs || [], R0 = CM.DATA.reclaim || [], visible = CM.RoadPlan.visible(city);
@@ -1109,6 +1117,7 @@
   GroundGL.prototype.sync = function (R, alpha) {
     const city = R.game.city;
     if (this.city !== city) this.buildStatic(R);
+    if (this._pendingRoad && performance.now() >= this._roadAt) { this.buildRoadStatic(); this.sig.road = ''; }
     this.surface = R.th; this.surfaceKey = R.themeName;
     this.S.uNight.value = R.th.night ? 1 : 0;
     const L=this.V.sunDir;
