@@ -69,6 +69,11 @@
       const deferZones = defer && !(CM.DATA.initialNetwork && CM.DATA.initialNetwork.lines && CM.DATA.initialNetwork.lines.length);
       lp(0.06, '准备地图');
       yield* g.city.generateGen(g.seed, g.clock.y, deferZones ? { deferGraphs: true } : undefined);
+      if (deferZones) {
+        // 延迟初始化用的空路网占位：模型构造与需求预热先按空白路网运行，图表在后台生成后再替换。
+        g.city.walk = { start: new Int32Array(1), to: new Int32Array(0), len: new Float32Array(0), deg: new Int32Array(0) };
+        g.city.car = { nN: 0, nA: 0, nodeVert: new Int32Array(0), vertNode: new Int32Array(0), arcFrom: new Int32Array(0), arcTo: new Int32Array(0), arcLen: new Float32Array(0), arcCap: new Float32Array(0), arcT0: new Float32Array(0), outStart: new Int32Array(1), outArc: new Int32Array(0), links: [], zoneConn: [], nativePhase: null };
+      }
       g.city.clockY = g.clock.y + (g.clock.m - 1) / 12;
       // 首轮需求即使用与读档相同的建设范围，避免全图开局遗漏设施并在读档后突增。
       g.unlockAll = opts.mode === 'free' && !opts.tutorial && !!opts.unlockAll; g.city.unlockAll = g.unlockAll;

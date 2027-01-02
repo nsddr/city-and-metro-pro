@@ -155,11 +155,6 @@
     }
     yield;
     if(!opts||!opts.deferGraphs)yield* this.buildGraphsGen();
-    else {
-      // 延迟初始化用的空路网占位：模型构造与需求预热先按空白路网运行，图表在后台生成后再替换。
-      this.walk = { start: new Int32Array(1), to: new Int32Array(0), len: new Float32Array(0), deg: new Int32Array(0) };
-      this.car = { nN: 0, nA: 0, nodeVert: new Int32Array(0), vertNode: new Int32Array(0), arcFrom: new Int32Array(0), arcTo: new Int32Array(0), arcLen: new Float32Array(0), arcCap: new Float32Array(0), arcT0: new Float32Array(0), outStart: new Int32Array(1), outArc: new Int32Array(0), links: [], zoneConn: [], nativePhase: null };
-    }
     this.version++; this.geoVer++;
   };
 

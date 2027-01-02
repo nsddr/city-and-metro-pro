@@ -22211,11 +22211,6 @@ data.stationNameAliases = {
     }
     yield;
     if(!opts||!opts.deferGraphs)yield* this.buildGraphsGen();
-    else {
-      // 延迟初始化用的空路网占位：模型构造与需求预热先按空白路网运行，图表在后台生成后再替换。
-      this.walk = { start: new Int32Array(1), to: new Int32Array(0), len: new Float32Array(0), deg: new Int32Array(0) };
-      this.car = { nN: 0, nA: 0, nodeVert: new Int32Array(0), vertNode: new Int32Array(0), arcFrom: new Int32Array(0), arcTo: new Int32Array(0), arcLen: new Float32Array(0), arcCap: new Float32Array(0), arcT0: new Float32Array(0), outStart: new Int32Array(1), outArc: new Int32Array(0), links: [], zoneConn: [], nativePhase: null };
-    }
     this.version++; this.geoVer++;
   };
 
@@ -42099,6 +42094,11 @@ CM.RoadKernel={module,worker:roadKernelWorker};
       const deferZones = defer && !(CM.DATA.initialNetwork && CM.DATA.initialNetwork.lines && CM.DATA.initialNetwork.lines.length);
       lp(0.06, '准备地图');
       yield* g.city.generateGen(g.seed, g.clock.y, deferZones ? { deferGraphs: true } : undefined);
+      if (deferZones) {
+        // 延迟初始化用的空路网占位：模型构造与需求预热先按空白路网运行，图表在后台生成后再替换。
+        g.city.walk = { start: new Int32Array(1), to: new Int32Array(0), len: new Float32Array(0), deg: new Int32Array(0) };
+        g.city.car = { nN: 0, nA: 0, nodeVert: new Int32Array(0), vertNode: new Int32Array(0), arcFrom: new Int32Array(0), arcTo: new Int32Array(0), arcLen: new Float32Array(0), arcCap: new Float32Array(0), arcT0: new Float32Array(0), outStart: new Int32Array(1), outArc: new Int32Array(0), links: [], zoneConn: [], nativePhase: null };
+      }
       g.city.clockY = g.clock.y + (g.clock.m - 1) / 12;
       // 首轮需求即使用与读档相同的建设范围，避免全图开局遗漏设施并在读档后突增。
       g.unlockAll = opts.mode === 'free' && !opts.tutorial && !!opts.unlockAll; g.city.unlockAll = g.unlockAll;
@@ -46217,7 +46217,7 @@ CM.RoadKernel={module,worker:roadKernelWorker};
 ;
 'use strict';
 // Generated from this web edition's simulation inputs.
-window.CM.SIM_STAMP = '2cb74b44248f62dd669818fb24a1ebc6d066c6619e7ff21bca3d3a70958b8984';
+window.CM.SIM_STAMP = '11fd45e151f517914896d177e416d37f7279b0aae7add8897724acc9673ef816';
 
 ;
 'use strict';
