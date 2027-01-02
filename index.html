@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>城市与地铁Pro</title>
+  <meta name="author" content="VinsonFung">
+  <meta name="copyright" content="Copyright © 2026 VinsonFung. Non-commercial use only. All rights reserved.">
+  <meta name="description" content="城市与地铁Pro v3.8：3D 单人地铁规划与城市经营游戏。可设计车站、规划城市发展、建设共轨与特色交通（厦门 BRT、广佛有轨电车、高速磁浮、跨座式单轨），在真实城市里规划地铁；有厦门、澳门—珠海、重庆、首尔、苏州、青岛、广州—佛山、北京、上海、长沙、南昌、济南、莫斯科等真实城市剧本和青湾教程。支持简体中文、繁体中文和英语，桌面与手机均可游玩。">
+  <meta name="theme-color" content="#eaf1f7">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="bookmark" href="js/boot-bundle.js?v=a00e6a6e4b4ddb18" data-boot-bundle>
+  <link rel="bookmark" href="css/boot-bundle.css?v=0d32ba6afbe6c2f8" data-boot-bundle-css>
+  <link rel="preload" as="image" type="image/webp" href="img/menu-bg-light.webp?v=cbf9bc3b48051f2d" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="img/menu-bg-dark.webp?v=cc27110d514c7a7c" fetchpriority="high">
+  <script>
+    // 首帧即应用主题，避免浅色闪烁
+    (function () {
+      var s = null, t = 'auto';
+      try { s = JSON.parse(localStorage.getItem('cm1.settings') || 'null'); t = (s && s.theme) || localStorage.getItem('cm1.theme') || 'auto'; } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+      var z = s && Number(s.uiScale) > 0 && isFinite(Number(s.uiScale)) ? Number(s.uiScale) : 1;
+      if (window.matchMedia && window.matchMedia('(max-width: 760px), (max-width: 1024px) and (max-height: 520px) and (pointer: coarse)').matches) z = Math.max(0.75, z * 0.8);
+      document.documentElement.style.setProperty('--uiz', String(z));
+    })();
+  </script>
+  <style>
+    #boot { position:fixed; inset:0; z-index:2147483646; display:grid; place-items:center; overflow:auto; isolation:isolate; font:14px system-ui,"Microsoft YaHei",sans-serif; color:#f4fbff; background:radial-gradient(ellipse at 50% 44%,#173655,#08192f 68%,#061325); transition:opacity .28s; }
+    #boot::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#6dbcf409 1px,transparent 1px),linear-gradient(#6dbcf409 1px,transparent 1px); background-size:42px 42px; mask-image:radial-gradient(ellipse,#000,transparent 85%); }
+    #boot .boot-center { box-sizing:border-box; padding:24px 0; text-align:center; width:min(78vw,410px); }
+    #boot img { width:clamp(60px,14vh,104px); height:auto; filter:drop-shadow(0 5px 24px #3ca7ec55); animation:boot-arrive .6s ease-out both; }
+    #boot h1 { font-size:clamp(24px,6vw,38px); margin:8px auto 0; font-weight:800; line-height:1.35; color:white; letter-spacing:.09em; }
+    #boot small { display:block; font:600 11px/2.3 system-ui; color:#a8caeb; letter-spacing:.31em; }
+    #boot .boot-line { position:relative; height:5px; margin:clamp(32px,7vh,66px) 5px 19px; background:#39516d; border-radius:6px; }
+    #boot .boot-line::after { content:""; position:absolute; inset:-5px -7px; background:radial-gradient(circle at center,#0c2038 0 3px,#daeeff 3.5px 5.5px,transparent 6px) center/20% 100% repeat-x; }
+    #boot .boot-done { position:relative; width:var(--loaded,0%); height:100%; border-radius:6px; background:linear-gradient(90deg,#2ca3fe,#68ffe7); transition:width .22s ease; box-shadow:0 0 12px #63f5ea66; }
+    #boot .boot-train { position:absolute; right:-13px; bottom:7px; width:36px; height:13px; border-radius:3px 10px 3px 3px; background:#effaff; border-bottom:3px solid #42cbbc; animation:boot-ride .64s ease-in-out infinite alternate; }
+    #boot .boot-train::before { content:""; position:absolute; inset:3px 2px 3px 3px; border-radius:1px 5px 1px 1px; background:repeating-linear-gradient(90deg,#203e5b 0 6px,transparent 6px 8px); }
+    #boot .boot-train::after { content:""; position:absolute; top:8px; right:0; width:4px; height:2px; background:#fff; box-shadow:4px 0 8px 2px #fff9; }
+    #boot .boot-label { display:flex; gap:10px; justify-content:space-between; align-items:baseline; line-height:1.6; text-align:left; color:#bfd8f2; }
+    #boot output { color:#72ede0; font-variant-numeric:tabular-nums; }
+    #boot button { margin:18px auto 0; padding:10px 24px; border:0; border-radius:12px; background:#74e7e0; color:#091f36; cursor:pointer; font-weight:700; }
+    #boot [hidden] { display:none; }
+    #boot.ready { opacity:0; pointer-events:none; }
+    @keyframes boot-ride { to { transform:translateY(-1.5px) } }
+    @keyframes boot-arrive { from { opacity:0; transform:translateY(9px) } }
+    @media (prefers-reduced-motion:reduce) { #boot,#boot * { animation:none!important; transition:none!important; } }
+  </style>
+</head>
+<body>
+  <canvas id="map" aria-label="城市地图"></canvas>
+  <div id="maplight" aria-hidden="true"></div>
+  <div id="menubg" aria-hidden="true"><div class="mbg-cam"><img class="mbg-l" src="img/menu-bg-light.webp?v=cbf9bc3b48051f2d" alt="" width="1920" height="1080" decoding="async" fetchpriority="high"><img class="mbg-d" src="img/menu-bg-dark.webp?v=cc27110d514c7a7c" alt="" width="1920" height="1080" decoding="async" fetchpriority="high"></div></div>
+  <div id="app" inert></div>
+  <noscript><style>#boot,#map,#menubg { display:none }</style>本游戏需要启用 JavaScript。</noscript>
+  <div id="boot">
+    <div class="boot-center">
+      <img src="img/logo-white.png" alt="" width="104" height="104">
+      <h1>城市与地铁Pro</h1><small>CITY AND METRO PRO</small>
+      <div class="boot-line" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="boot-done"><i class="boot-train"></i></div></div>
+      <div class="boot-label"><span role="status">正在加载游戏资源…</span><output>0%</output></div>
+      <button type="button" hidden>重新加载</button>
+    </div>
+  </div>
+  <template id="startup">
+  <link rel="stylesheet" href="css/style.css?v=b893e596d1986f2e">
+  <link rel="stylesheet" href="css/development.css?v=1a1fc4500af87da8">
+  <link rel="stylesheet" href="css/mobility.css?v=9008c3a0c788632a">
+  <link rel="stylesheet" href="css/screens.css?v=afabd7396195cb78">
+  <link rel="stylesheet" href="css/map-shell.css?v=122de11fd562eff8">
+  <link rel="stylesheet" href="css/layers.css?v=0cc34bc85844945a">
+  <link rel="stylesheet" href="css/station-studio.css?v=48df1a0b81fc4a76">
+  <link rel="stylesheet" href="css/circle.css?v=3c42660e412b9df3">
+  <link rel="stylesheet" href="css/tutorial.css?v=6236efb212fa28d8">
+  <link rel="stylesheet" href="css/special-transit.css?v=9c0b1f60f7d3f654">
+  <script src="js/util.js?v=279a53c961185637"></script>
+  <script src="js/vendor/opencc/cn2t.js?v=d66d920069ab526d" type="application/city-metro-lazy"></script>
+  <script src="js/vendor/pinyin/pinyin-pro.js?v=a488173470768ace" type="application/city-metro-lazy"></script>
+  <script src="js/locales/en.js?v=ca7adc69351905ea" type="application/city-metro-lazy"></script>
+  <script src="js/i18n.js?v=5d88f1884310ac57"></script>
+  <script src="js/config.js?v=d6cf44d3bb23003e"></script>
+  <script src="js/wasm-runtime.js?v=5e1638277a63f429"></script>
+<script src="js/spatial-kernel.js?v=1d2f45230561acb7"></script>
+  <script src="js/accessibility.js?v=c650e9c32c81a28b"></script>
+  <script src="js/news.js?v=79c646cb9edd28d5"></script>
+  <script src="js/legal.js?v=6b726f9a7ed4de77"></script>
+  <script src="js/geo-index.js?v=5cde53af83612292"></script>
+  <script src="js/geo.js?v=3729f416773d30e9"></script>
+  <script src="js/data_gz.js?v=66d744e428bc7a00"></script>
+  <script src="js/data_shsz.js?v=1cb232a54d0f01fe"></script>
+  <script src="js/data_tutorial.js?v=6f9a217a2f707a08"></script>
+  <script src="js/map-tiles.js?v=125ea9e04664dc40"></script>
+  <script src="js/data_hz.js?v=bc4d5be021e74ffc"></script>
+  <script src="js/data_hk.js?v=41cbce5554e11db7"></script>
+  <script src="js/data_tk.js?v=a51cece5ad609255"></script>
+  <script src="js/data_tp.js?v=9a699250a99e26f3"></script>
+  <script src="js/data_pa.js?v=6c54e4344722c0bc"></script>
+  <script src="js/data_wh.js?v=6a363dc4fbf8ed31"></script>
+  <script src="js/data_sh.js?v=c2806f1f49fd8cb0"></script>
+  <script src="js/data_bj.js?v=1754e7512afbbb57"></script>
+  <script src="js/data_ld.js?v=90ba9ce99905ec68"></script>
+  <script src="js/data_sz.js?v=bb23b1b1d8391b7b"></script>
+  <script src="js/data_sg.js?v=77fe075345e6cccd"></script>
+  <script src="js/data_ny.js?v=a0570e71c0660703"></script>
+  <script src="js/data_sy.js?v=add4d4e8d5a34901"></script>
+  <script src="js/data_nj.js?v=21bc466df802b7e9"></script>
+  <script src="js/data_mi.js?v=adc4584c4c01a735"></script>
+  <script src="js/data_tj.js?v=999c1b1c17a8d598"></script>
+  <script src="js/data_cq.js?v=937297788696f28b"></script>
+  <script src="js/data_cd.js?v=19af0d6ad34455ed"></script>
+  <script src="js/data_qd.js?v=6c22539b51c9df21"></script>
+  <script src="js/data_xm.js?v=bd6e742f23c5ecb7"></script>
+  <script src="js/data_mz.js?v=99c5147123c96f8d"></script>
+  <script src="js/data_se.js?v=18210479d749165d"></script>
+  <script src="js/data_su.js?v=fae5faa3517c0fbf"></script>
+  <script src="js/data_be.js?v=cd9c9d25389ad2da"></script>
+  <script src="js/data_nb.js?v=e087742d67fa74a3"></script>
+  <script src="js/data_xa.js?v=3bb77115ba7328bd"></script>
+  <script src="js/data_changsha.js?v=34ac80455e87eefe"></script>
+  <script src="js/data_nanchang.js?v=e417ebbc167dcf97"></script>
+  <script src="js/data_ncjj.js?v=dbe34996f4125523"></script>
+  <script src="js/data_jiujiang.js?v=fac9491a94503364"></script>
+  <script src="js/data_jinan.js?v=0ef04ce44f8c58c6"></script>
+  <script src="js/data_mosike.js?v=6a41fedd8a8a69a2"></script>
+  <script src="js/terminals.js?v=94f8059e3b63c117"></script>
+  <script src="js/traits.js?v=bf99c686b550acd2"></script>
+  <script src="js/maps.js?v=544908317415b6de"></script>
+  <script src="js/juris.js?v=6fdd7ff337da266b"></script>
+  <script src="js/eventfx.js?v=143f433609f803c9"></script>
+  <script src="js/data_eras.js?v=8b751c857525e79e"></script>
+  <script src="js/facility.js?v=cb8fafc7229a1b35"></script>
+  <script src="js/facility-access.js?v=9e92e58eccc03195"></script>
+  <script src="js/lifemap-cn.js?v=d9439ce3c6aa0963"></script>
+  <script src="js/lifemap-east.js?v=461d800992ecc735"></script>
+  <script src="js/lifemap-west.js?v=afac88b91854fee1"></script>
+  <script src="js/life.js?v=9818bd5ab2fac882"></script>
+  <script src="js/eras.js?v=626bd1105eee30e3"></script>
+  <script src="js/city.js?v=697dbcf4b874f6ae"></script>
+  <script src="js/metro.js?v=dbdb62a1a454e007"></script>
+  <script src="js/hub-sites.js?v=7dea0bbeead9aed0"></script>
+  <script src="js/hub-links.js?v=6d5bbcf981c6e1bd"></script>
+  <script src="js/station-design.js?v=e800293eb8f90ecb"></script>
+  <script src="js/station-flow.js?v=6cf66b707351c0b9"></script>
+  <script src="js/road-kernel.js?v=fb140c1e40fead84"></script>
+  <script src="js/mobility.js?v=9f7a2ce29f1aaf9d"></script>
+  <script src="js/sim.js?v=63c446671cc8e9db"></script>
+  <script src="js/bgnet.js?v=8e6fd271398868c3"></script>
+  <script src="js/economy.js?v=3b69652d1f9fabc3"></script>
+  <script src="js/guangfo.js?v=92238f86ac1c1d58"></script>
+  <script src="js/taskplans.js?v=f5919b3e69c7fb46"></script>
+  <script src="js/macro.js?v=546ad715bdc28180"></script>
+  <script src="js/citylink.js?v=c65dcaff53975a7b"></script>
+  <script src="js/simplan.js?v=2faee6371a21e2ca"></script>
+  <script src="js/game.js?v=43ea26b1ff7ea409"></script>
+  <script src="js/urban.js?v=389f5bc69bfa4354"></script>
+  <script src="js/development-needs.js?v=3dc844c72272398c"></script>
+  <script src="js/development-stories.js?v=cb6e9a9c761090e1"></script>
+  <script src="js/development.js?v=2ff89dde317b14a2"></script>
+  <script src="js/milestones.js?v=d98db436324ce1e0"></script>
+  <script src="js/sim-stamp.js?v=8ba60b9052c1d988"></script>
+  <script src="js/traffic-cache.js?v=9e4e5352c2eff404"></script>
+  <script src="js/save.js?v=bc89e6fe1c188322"></script>
+  <script src="js/backup.js?v=db1e697fcf2b0ef8"></script>
+  <script src="js/road-plan.js?v=7a93dbc60418eb26"></script>
+  <script src="js/native-mesh.js?v=929bfc7be39e0a04"></script>
+  <script src="js/native-parcels.js?v=5b06a26ef87e4d26"></script>
+  <script src="js/native-trains.js?v=16d76045638699dc"></script>
+  <script src="js/native-buildings.js?v=bf05d40a2a1dfacc"></script>
+  <script src="js/native-architecture.js?v=43f228c4d6ff4656"></script>
+  <script src="js/native-estates.js?v=0b69148abcae49ad"></script>
+  <script src="js/native-sites.js?v=1acaede5a6ee551c"></script>
+  <script src="js/vendor/three/three.min.js?v=8d19ec2cf0629574"></script>
+  <script src="js/models3d.js?v=c30ac80a26829f0b"></script>
+  <script src="js/models3d-landmarks.js?v=2c67ffb2bb3b7551"></script>
+  <script src="js/landmark-index.js?v=1943668553aa8c5f"></script>
+  <script src="js/landmark-loader.js?v=9bb309f49d5bbc64"></script>
+  <script src="js/packed-landmarks.js?v=040f93c30a165595"></script>
+  <script src="js/rail-view.js?v=f41bee83e44d75ae"></script>
+  <script src="js/actors3d.js?v=88526cb07082e8f1"></script>
+  <script src="js/artifact3d.js?v=018a3edb2d62cfad"></script>
+  <script src="js/render-core.js?v=8572c477ce18d13b"></script>
+  <script src="js/site-walks.js?v=63b7710a8303b918"></script>
+  <script src="js/sites.js?v=38693e53a8833075"></script>
+  <script src="js/neighborhoods.js?v=463d2e8c22bde443"></script>
+<script src="js/view3d.js?v=4222d689ba045702"></script>
+  <script src="js/festivals.js?v=f74b5d38bfe8aa87"></script>
+  <script src="js/flights3d.js?v=f9277fed0e5350de"></script>
+  <script src="js/metro3d.js?v=e865346aa76782b3"></script>
+  <script src="js/groundgl.js?v=66abff268a0e903f"></script>
+  <script src="js/buildings.js?v=4204adf92b0ca1fd"></script>
+  <script src="js/render.js?v=9cf0064f0e79066b"></script>
+  <script src="js/analysis.js?v=faa19f8ab3a83fd2"></script>
+  <script src="js/scenery.js?v=695a5ff9036aba21"></script>
+  <script src="js/agents.js?v=f5145bfea0c34ae5"></script>
+  <script src="js/ferry-model.js?v=7184d689982f493c"></script>
+<script src="js/bgtransit.js?v=6c2f5e0910fa0db9"></script>
+  <script src="js/icons.js?v=d7bb3004fde533da"></script>
+  <script src="js/transitions.js?v=f9e98d3712983c1f"></script>
+  <script src="js/settings.js?v=6b382c89ef1a036d"></script>
+  <script src="js/keys.js?v=6e6da20c3d4ea92f"></script>
+  <script src="js/grid.js?v=8f4c0a1506361f3e"></script>
+  <script src="js/sound.js?v=4ad102721917ace2"></script>
+  <script src="js/soundscape.js?v=007f3afb86269c64"></script>
+  <script src="js/tools.js?v=01c2a9cc13b21a06"></script>
+  <script src="js/ui.js?v=e330bec179f827fe"></script>
+  <script src="js/screens.js?v=d09068df3611e764"></script>
+  <script src="js/sketch.js?v=993dd08c91820386"></script>
+  <script src="js/pages.js?v=c79cbbda4cc6ee52"></script>
+  <script src="js/development-ui.js?v=5fa8412eb1562064"></script>
+  <script src="js/mobility-ui.js?v=be06a34063860803"></script>
+  <script src="js/corp.js?v=539e0ca2bbe45e07"></script>
+  <script src="js/fleet.js?v=b8cb07d9c592c3f0"></script>
+  <script src="js/impact.js?v=c2e7c7ab66931d5c"></script>
+  <script src="js/journey.js?v=1de46cdb6cd004c7"></script>
+  <script src="js/folks.js?v=07511d5a7f7743f7"></script>
+  <script src="js/circle-talk.js?v=4fa7e6675e87b01c"></script>
+  <script src="js/circle-life.js?v=231b02f40de646c7"></script>
+  <script src="js/circle.js?v=633e8f8e9d025bda"></script>
+  <script src="js/voices.js?v=ec8c48b319dc5a48"></script>
+  <script src="js/takeover.js?v=7ed345aa44f3baf3"></script>
+  <script src="js/special-transit.js?v=b38a2b7c600ff466"></script>
+  <script src="js/opsapp.js?v=9136850b4b8c329b"></script>
+  <script src="js/todo.js?v=4d5c891488648ac7"></script>
+  <script src="js/stats.js?v=5ad5649512a3e5eb"></script>
+  <script src="js/netlayout.js?v=b93aad0ee7e2cd3e"></script>
+  <script src="js/netmap.js?v=72d79610c4e82b06"></script>
+  <script src="js/netreplay.js?v=19d04a50eec596aa"></script>
+  <script src="js/review.js?v=928b1c08b4a52b12"></script>
+  <script src="js/follow.js?v=1cb324ec4559e3a6"></script>
+  <script src="js/tutorial.js?v=5371b92eb45eef9a"></script>
+  <script src="js/quick.js?v=f9d8ba285732a8e9"></script>
+  <script src="js/v22-ui.js?v=b7002d9de87cf0f8"></script>
+  <script src="js/menubg-data.js?v=1aeb1ade1f48614f"></script>
+  <script src="js/menubg.js?v=d058aea08927d05c"></script>
+  <script src="js/workspace-ui.js?v=de937e5b0842dcf2"></script>
+  <script src="js/layers.js?v=cabb48e773069ae1"></script>
+  <script src="js/map-shell.js?v=9763c2c81bb67cfb"></script>
+  <script src="js/station-context.js?v=ea00ae72c12c7898"></script>
+  <script src="js/station-cut.js?v=c8c00d2d52a73b34"></script>
+  <script src="js/station-approaches.js?v=0401ed1dbf18b1da"></script>
+  <script src="js/station-scene.js?v=42d8673c5090bfc3"></script>
+  <script src="js/hub-view.js?v=e5d6f61bdbb7f517"></script>
+  <script src="js/station-preview.js?v=c284fd11acea1556"></script>
+  <script src="js/station-studio.js?v=877da3d5fe5c3011"></script>
+  <script src="js/geo_gz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_shsz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_hz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_hk.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_tk.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_tp.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_pa.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_wh.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sh.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_bj.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_ld.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sg.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_ny.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_sy.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_nj.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_mi.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_tj.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_cq.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_cd.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_qd.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_xm.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_mz.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_se.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_su.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_be.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_nb.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_xa.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_changsha.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_nanchang.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_ncjj.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_jiujiang.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_jinan.js" type="application/city-metro-geo"></script>
+  <script src="js/geo_mosike.js" type="application/city-metro-geo"></script>
+  <script src="js/main.js?v=43302b30a9bb318f"></script>
+  </template>
+  <script>
+  // 启动资源：样式表并发加载，图标与背景图后台下载；全部普通脚本由构建合并为单个启动包一次下载执行。
+  (() => {
+    const boot = document.getElementById('boot'), track = boot.querySelector('.boot-line');
+    const label = boot.querySelector('[role=status]'), percent = boot.querySelector('output'), retry = boot.querySelector('button');
+    const source = document.getElementById('startup').content;
+    const bundleLink = document.querySelector('link[data-boot-bundle]');
+    const styleLink = document.querySelector('link[data-boot-bundle-css]');
+    const styleURL = styleLink ? styleLink.getAttribute('href') : 'css/boot-bundle.css';
+    const bundleURL = bundleLink ? bundleLink.getAttribute('href') : 'js/boot-bundle.js';
+    const sizeURL = 'js/boot-bundle.size';
+    let lang;
+    try { lang = JSON.parse(localStorage.getItem('cm1.settings') || '{}').language; } catch (_) {}
+    const en = lang === 'en', tw = lang === 'zh-TW';
+    const msg = (cn, trad, english) => en ? english : tw ? trad : cn;
+    if (tw) boot.querySelector('h1').textContent = '城市與地鐵Pro';
+    if (en) { boot.querySelector('h1').textContent = 'City & Metro Pro'; boot.querySelector('small').hidden = true; }
+    track.setAttribute('aria-label', msg('加载进度','載入進度','Loading progress'));
+    label.textContent = msg('正在加载游戏资源…','正在載入遊戲資源…','Loading game resources…');
+    retry.textContent = msg('重新加载','重新載入','Reload');
+    retry.onclick = () => location.reload();
+    const images = ['img/logo-white.png', 'img/logo-navy.png', 'img/menu-bg-light.webp?v=cbf9bc3b48051f2d', 'img/menu-bg-dark.webp?v=cc27110d514c7a7c'];
+    let stopped = false, finished = false, stylesDone = 0, pct = 0, timer;
+    const phase = (cn, trad, english) => { if (!stopped) label.textContent = msg(cn, trad, english); };
+    function fail(name) {
+      if (stopped) return;
+      stopped = true; clearTimeout(timer);
+      label.textContent = msg('加载失败，请检查网络后重试。','載入失敗，請檢查網路後重試。','Loading failed. Check your connection and try again.') + (name ? ' ' + name.split('/').pop().split('?')[0] : '');
+      retry.hidden = false;
+    }
+    function guard() { clearTimeout(timer); timer = setTimeout(() => fail(''), 60000); }
+    function show(p) {
+      if (stopped) return;
+      guard();
+      const n = Math.max(pct, Math.min(100, Math.floor(p)));
+      if (n === pct) return;
+      pct = n;
+      percent.textContent = n + '%';
+      track.setAttribute('aria-valuenow', n);
+      boot.style.setProperty('--loaded', n + '%');
+    }
+    function onError(e) { if (e.filename && (e.filename.includes('/js/') || e.filename.startsWith('blob:'))) fail(e.filename); }
+    window.addEventListener('error', onError);
+    window.addEventListener('metro-failed', () => fail(''), {once:true});
+    window.addEventListener('metro-ready', () => {
+      if (stopped) return;
+      show(100);
+      stopped = true; finished = true; clearTimeout(timer);
+      window.removeEventListener('error', onError);
+      label.textContent = msg('加载完成','載入完成','Ready');
+      document.getElementById('app').inert = false;
+      requestAnimationFrame(() => {
+        boot.classList.add('ready');
+        setTimeout(() => boot.remove(), 300);
+        setTimeout(() => {
+          if (window.requestIdleCallback) window.requestIdleCallback(CM.prewarmLastMap, {timeout: 1200});
+          else CM.prewarmLastMap();
+        }, 250);
+      });
+    }, {once:true});
+    guard();
+    function warmImage(url, low) {
+      const image = new Image();
+      if (low) image.fetchPriority = 'low';
+      image.src = url;
+    }
+    function fresh(url) { return url + (url.includes('?') ? '&' : '?') + 'retry=' + Date.now().toString(36); }
+    const stylesReady = new Promise((resolve, reject) => {
+      let tries = 0;
+      function style(url) {
+        if (stopped) return;
+        const sheet = document.createElement('link');
+        sheet.rel = 'stylesheet'; sheet.href = url;
+        sheet.onerror = () => {
+          sheet.remove();
+          if (stopped) return;
+          tries++;
+          if (tries >= 6) { fail(url); reject(new Error('style')); return; }
+          setTimeout(() => style(fresh(styleURL)), 250 * tries);
+        };
+        sheet.onload = () => { if (stopped) return; show(8); resolve(); };
+        document.head.appendChild(sheet);
+      }
+      style(styleURL);
+    });
+    for (const url of images) warmImage(url, false);
+    let expectedSize = 0;
+    const expectedSizeP = fetch(sizeURL, {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => { const n = Number(String(t).trim()); if (n > 0) expectedSize = n; return expectedSize; }).catch(() => 0);
+    expectedSizeP.then(n => { expectedSize = n || expectedSize; });
+    // 线上优化：启动包下载一次后存入 Cache Storage，并核对包大小；版本未变时再次打开直接读本地缓存，不再重复下载 15MB。
+    const BOOT_CACHE = 'city-metro-boot-v1';
+    const openBootCache = () => (typeof caches !== 'undefined' && window.isSecureContext ? caches.open(BOOT_CACHE).catch(() => null) : Promise.resolve(null));
+    async function readBootCache() {
+      const c = await openBootCache(); if (!c) return null;
+      try {
+        const r = await c.match(bundleURL); if (!r) return null;
+        return { buf: await r.arrayBuffer(), size: Number(r.headers.get('x-cm-size') || 0) };
+      } catch (_) { return null; }
+    }
+    function writeBootCache(buf, size) {
+      openBootCache().then(c => { if (c) return c.put(bundleURL, new Response(buf, { headers: { 'content-type': 'text/javascript', 'x-cm-size': String(size || buf.byteLength) } })); }).catch(() => {});
+    }
+    async function decompressGzip(buf) {
+      if (typeof DecompressionStream !== 'function') throw new Error('no gzip');
+      const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return await new Response(stream).arrayBuffer();
+    }
+    // 在线版读取启动包时边下边报进度，避免 4.9MB 的 gzip 包下载期间界面一直停在 8%。
+    async function readBodyWithProgress(res, progress) {
+      const total = Number(res.headers.get('content-length') || 0);
+      const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+      if (!reader) {
+        const raw = await res.arrayBuffer();
+        progress(raw.byteLength, total || raw.byteLength, true);
+        return raw;
+      }
+      const chunks = [];
+      let loaded = 0;
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        chunks.push(step.value);
+        loaded += step.value.byteLength;
+        progress(loaded, total, false);
+      }
+      progress(loaded, total || loaded, true);
+      if (chunks.length === 1) {
+        const c = chunks[0];
+        return c.byteOffset === 0 && c.byteLength === c.buffer.byteLength ? c.buffer : c.buffer.slice(c.byteOffset, c.byteOffset + c.byteLength);
+      }
+      const out = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) { out.set(chunk, offset); offset += chunk.byteLength; }
+      return out.buffer;
+    }
+    // 优先取预压缩的 boot-bundle.js.gz（约原体积五分之一）；服务器已经自动压缩或文件不存在时回退普通 js。
+    async function fetchCompressed(url) {
+      if (typeof DecompressionStream !== 'function' || !/^https?:$/.test(location.protocol)) return null;
+      const gu = url.includes('?') ? url.replace('?', '.gz?') : url + '.gz';
+      const res = await fetch(gu, { cache: 'force-cache' }).catch(() => null);
+      if (!res || !res.ok) return null;
+      const ct = res.headers.get('content-type') || '';
+      if (/text\/html|application\/json/i.test(ct)) return null;
+      const raw = await readBodyWithProgress(res, (loaded, total, done) => {
+        if (stopped) return;
+        if (total > 2) show(9 + 79 * Math.min(1, loaded / total));
+        else if (done) show(88);
+        else show(Math.min(85, 10 + Math.floor(loaded / 262144)));
+      });
+      if (stopped) throw new Error('stopped');
+      const head = new Uint8Array(raw, 0, Math.min(2, raw.byteLength));
+      // 只有确实是 gzip 字节流才解压；若服务器已按 Content-Encoding: gzip 传输（fetch 会自动解压），直接当普通脚本用。
+      if (head.length === 2 && head[0] === 0x1f && head[1] === 0x8b) return await decompressGzip(raw);
+      // 部分静态站点会把不存在的 .gz 回退成 HTML 页面，不能当脚本执行。
+      if (head.length && head[0] === 0x3c) return null;
+      return raw;
+    }
+    function fetchBundle(url, attempt) {
+      const tries = attempt || 0;
+      if (!tries) {
+        const hitP = Promise.race([readBootCache(), new Promise(r => setTimeout(() => r(null), 3000))]);
+        const expP = Promise.race([expectedSizeP, new Promise(r => setTimeout(() => r(0), 2000))]);
+        return expP.then(exp => hitP.then(hit => {
+          // 缓存读取与版本号查询都加上限时：任一网络请求变慢时不再一直停在 8%，缓存命中可直接启动，否则继续在线下载并显示进度。
+          if (hit && ((exp && hit.size === exp) || (!exp && hit.size > 0 && hit.buf.byteLength === hit.size))) {
+            show(89);
+            return new Blob([hit.buf], { type: 'text/javascript' });
+          }
+          return fetchBundleNetwork(url, tries);
+        }));
+      }
+      return fetchBundleNetwork(url, tries);
+    }
+    function fetchBundleNetwork(url, tries) {
+      return (async () => {
+        const rawGz = await fetchCompressed(url).catch(() => null);
+        if (stopped) throw new Error('stopped');
+        if (rawGz) {
+          expectedSize = expectedSize || rawGz.byteLength;
+          show(89);
+          writeBootCache(rawGz, rawGz.byteLength);
+          return new Blob([rawGz], { type: 'text/javascript' });
+        }
+        return null;
+      })().then(blob => {
+        if (blob) return blob;
+        return fetch(url, {cache: 'force-cache'}).then(res => {
+          if (!res.ok) throw new Error(String(res.status));
+          const chunks = [], reader = res.body && res.body.getReader ? res.body.getReader() : null;
+          let loaded = 0;
+          const done = () => new Blob(chunks, {type: 'text/javascript'});
+          if (!reader) return res.arrayBuffer().then(buf => { chunks.push(new Uint8Array(buf)); loaded = buf.byteLength; show(9 + 80 * Math.min(1, expectedSize ? loaded / expectedSize : 1)); const b = done(); writeBootCache(buf, expectedSize || buf.byteLength); return b; });
+          const pump = () => reader.read().then(step => {
+            if (stopped) throw new Error('stopped');
+            if (step.done) { show(89); const b = done(); b.arrayBuffer().then(buf => writeBootCache(buf, expectedSize || buf.byteLength)).catch(() => {}); return b; }
+            chunks.push(step.value); loaded += step.value.byteLength;
+            if (expectedSize) show(9 + 80 * Math.min(1, loaded / expectedSize));
+            else show(25);
+            return pump();
+          });
+          return pump();
+        }).catch(err => {
+          if (stopped) throw err;
+          if (tries >= 2) return readBootCache().then(hit => { if (hit) { show(89); return new Blob([hit.buf], { type: 'text/javascript' }); } throw err; });
+          return new Promise(resolve => setTimeout(resolve, 400 * (tries + 1))).then(() => fetchBundleNetwork(fresh(url), tries + 1));
+        });
+      });
+    }
+    function runBundle(blob, second) {
+      if (stopped) return;
+      const url = URL.createObjectURL(blob), script = document.createElement('script');
+      script.async = false; script.src = url;
+      script.onload = () => { URL.revokeObjectURL(url); show(90); };
+      script.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (second) fail('js/boot-bundle.js');
+        else fetchBundle(fresh(bundleURL), 2).then(b => runBundle(b, true)).catch(() => fail('js/boot-bundle.js'));
+      };
+      document.head.appendChild(script);
+    }
+    phase('正在下载启动资源…','正在下載啟動資源…','Downloading game resources…');
+    Promise.all([stylesReady, fetchBundle(bundleURL, 0)]).then(([, blob]) => {
+      if (stopped) return;
+      show(90);
+      phase('正在启动游戏…','正在啟動遊戲…','Starting game…');
+      runBundle(blob, false);
+    }).catch(() => { if (!finished) fail(''); });
+  })();
+  </script>
+</body>
+</html>
