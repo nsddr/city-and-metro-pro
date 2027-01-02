@@ -11,6 +11,8 @@
   <link rel="icon" type="image/png" href="img/favicon.png">
   <link rel="bookmark" href="js/boot-bundle.js" data-boot-bundle>
   <link rel="bookmark" href="css/boot-bundle.css" data-boot-bundle-css>
+  <link rel="preload" as="image" type="image/webp" href="img/menu-bg-light.webp?v=cbf9bc3b48051f2d" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="img/menu-bg-dark.webp?v=cc27110d514c7a7c" fetchpriority="high">
   <script>
     // 首帧即应用主题，避免浅色闪烁
     (function () {
@@ -49,7 +51,7 @@
 <body>
   <canvas id="map" aria-label="城市地图"></canvas>
   <div id="maplight" aria-hidden="true"></div>
-  <div id="menubg" aria-hidden="true"><div class="mbg-cam"><i class="mbg-l"></i><i class="mbg-d"></i></div></div>
+  <div id="menubg" aria-hidden="true"><div class="mbg-cam"><img class="mbg-l" src="img/menu-bg-light.webp?v=cbf9bc3b48051f2d" alt="" width="1920" height="1080" decoding="async" fetchpriority="high"><img class="mbg-d" src="img/menu-bg-dark.webp?v=cc27110d514c7a7c" alt="" width="1920" height="1080" decoding="async" fetchpriority="high"></div></div>
   <div id="app" inert></div>
   <noscript><style>#boot,#map,#menubg { display:none }</style>本游戏需要启用 JavaScript。</noscript>
   <div id="boot">
@@ -294,7 +296,7 @@
     label.textContent = msg('正在加载游戏资源…','正在載入遊戲資源…','Loading game resources…');
     retry.textContent = msg('重新加载','重新載入','Reload');
     retry.onclick = () => location.reload();
-    const images = ['img/logo-white.png', 'img/logo-navy.png', 'img/menu-bg-light.webp?v=d02e80db4e24f49d', 'img/menu-bg-dark.webp?v=fc4fcf2fa22dd1c2'];
+    const images = ['img/logo-white.png', 'img/logo-navy.png', 'img/menu-bg-light.webp?v=cbf9bc3b48051f2d', 'img/menu-bg-dark.webp?v=cc27110d514c7a7c'];
     let stopped = false, finished = false, stylesDone = 0, pct = 0, timer;
     const phase = (cn, trad, english) => { if (!stopped) label.textContent = msg(cn, trad, english); };
     function fail(name) {
@@ -380,6 +382,34 @@
       const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
       return await new Response(stream).arrayBuffer();
     }
+    // 在线版读取启动包时边下边报进度，避免 4.9MB 的 gzip 包下载期间界面一直停在 8%。
+    async function readBodyWithProgress(res, progress) {
+      const total = Number(res.headers.get('content-length') || 0);
+      const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+      if (!reader) {
+        const raw = await res.arrayBuffer();
+        progress(raw.byteLength, total || raw.byteLength, true);
+        return raw;
+      }
+      const chunks = [];
+      let loaded = 0;
+      for (;;) {
+        const step = await reader.read();
+        if (step.done) break;
+        chunks.push(step.value);
+        loaded += step.value.byteLength;
+        progress(loaded, total, false);
+      }
+      progress(loaded, total || loaded, true);
+      if (chunks.length === 1) {
+        const c = chunks[0];
+        return c.byteOffset === 0 && c.byteLength === c.buffer.byteLength ? c.buffer : c.buffer.slice(c.byteOffset, c.byteOffset + c.byteLength);
+      }
+      const out = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) { out.set(chunk, offset); offset += chunk.byteLength; }
+      return out.buffer;
+    }
     // 优先取预压缩的 boot-bundle.js.gz（约原体积五分之一）；服务器已经自动压缩或文件不存在时回退普通 js。
     async function fetchCompressed(url) {
       if (typeof DecompressionStream !== 'function' || !/^https?:$/.test(location.protocol)) return null;
@@ -388,7 +418,14 @@
       if (!res || !res.ok) return null;
       const ct = res.headers.get('content-type') || '';
       if (/text\/html|application\/json/i.test(ct)) return null;
-      const raw = await res.arrayBuffer(), head = new Uint8Array(raw, 0, Math.min(2, raw.byteLength));
+      const raw = await readBodyWithProgress(res, (loaded, total, done) => {
+        if (stopped) return;
+        if (total > 2) show(9 + 79 * Math.min(1, loaded / total));
+        else if (done) show(88);
+        else show(Math.min(85, 10 + Math.floor(loaded / 262144)));
+      });
+      if (stopped) throw new Error('stopped');
+      const head = new Uint8Array(raw, 0, Math.min(2, raw.byteLength));
       // 只有确实是 gzip 字节流才解压；若服务器已按 Content-Encoding: gzip 传输（fetch 会自动解压），直接当普通脚本用。
       if (head.length === 2 && head[0] === 0x1f && head[1] === 0x8b) return await decompressGzip(raw);
       // 部分静态站点会把不存在的 .gz 回退成 HTML 页面，不能当脚本执行。
@@ -398,20 +435,23 @@
     function fetchBundle(url, attempt) {
       const tries = attempt || 0;
       if (!tries) {
-        return Promise.race([expectedSizeP, new Promise(r => setTimeout(() => r(0), 1500))]).then(async exp => {
-          const hit = await readBootCache();
-          if (hit && ((exp && hit.size === exp) || (hit.size && hit.buf.byteLength === hit.size && !exp && navigator.onLine === false))) {
+        const hitP = Promise.race([readBootCache(), new Promise(r => setTimeout(() => r(null), 3000))]);
+        const expP = Promise.race([expectedSizeP, new Promise(r => setTimeout(() => r(0), 2000))]);
+        return expP.then(exp => hitP.then(hit => {
+          // 缓存读取与版本号查询都加上限时：任一网络请求变慢时不再一直停在 8%，缓存命中可直接启动，否则继续在线下载并显示进度。
+          if (hit && ((exp && hit.size === exp) || (!exp && hit.size > 0 && hit.buf.byteLength === hit.size))) {
             show(89);
             return new Blob([hit.buf], { type: 'text/javascript' });
           }
           return fetchBundleNetwork(url, tries);
-        });
+        }));
       }
       return fetchBundleNetwork(url, tries);
     }
     function fetchBundleNetwork(url, tries) {
       return (async () => {
         const rawGz = await fetchCompressed(url).catch(() => null);
+        if (stopped) throw new Error('stopped');
         if (rawGz) {
           expectedSize = expectedSize || rawGz.byteLength;
           show(89);

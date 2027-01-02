@@ -1345,7 +1345,7 @@ window.CM = window.CM || {};
 // 每个版本列出若干条玩家摘要，条数不限：更新小的写两三条，更新大的多写几条。
 (function (CM) { CM.NEWS = [
   {
-    "v": "1.18",
+    "v": "1.8",
     "edition": true,
     "date": "2027-01-02",
     "title": "优化游戏、修复bug",
@@ -107893,6 +107893,8 @@ CM.MENU_BG_DATA = {"v":1,"w":3200,"h":1800,"lines":[{"p":[1312,9421,1335,9291,13
     g._cancelDeferred = done;
     const step = function () {
       if (CM.game !== g || !gen) { done(); return; }
+      // 正在载入另一张地图时暂停旧局的延迟初始化，避免地图数据切换后旧设施表引用新地图的地标而报错。
+      if (loading && loading.target && loading.target !== g.mapId) { timer = setTimeout(step, 100); return; }
       const t0 = performance.now();
       try {
         for (;;) {
@@ -107934,7 +107936,7 @@ CM.MENU_BG_DATA = {"v":1,"w":3200,"h":1800,"lines":[{"p":[1312,9421,1335,9291,13
     mapId = CM.MAPS[mapId] ? mapId : 'gz';
     const previousPack = CM.LandmarkPacks?.snapshot();
     const prev = CM.game;
-    const job = loading = { gen: null, timer: null, waitAt: null, reported: -1, reportedLabel: null, mapId: CM.mapId, prevRetired: prev && prev.model && prev.model.retired };
+    const job = loading = { gen: null, timer: null, waitAt: null, reported: -1, reportedLabel: null, mapId: CM.mapId, target: mapId, prevRetired: prev && prev.model && prev.model.retired };
     if (prev && prev.model) prev.model.retired = true;
     if (CM.CarPool) CM.CarPool.onReq = null;
     ui.showLoading(message, isNew ? (message.includes('推演') ? 'pre' : 'new') : 'load', mapId);

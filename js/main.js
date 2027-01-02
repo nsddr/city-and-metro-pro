@@ -197,6 +197,8 @@
     g._cancelDeferred = done;
     const step = function () {
       if (CM.game !== g || !gen) { done(); return; }
+      // 正在载入另一张地图时暂停旧局的延迟初始化，避免地图数据切换后旧设施表引用新地图的地标而报错。
+      if (loading && loading.target && loading.target !== g.mapId) { timer = setTimeout(step, 100); return; }
       const t0 = performance.now();
       try {
         for (;;) {
@@ -238,7 +240,7 @@
     mapId = CM.MAPS[mapId] ? mapId : 'gz';
     const previousPack = CM.LandmarkPacks?.snapshot();
     const prev = CM.game;
-    const job = loading = { gen: null, timer: null, waitAt: null, reported: -1, reportedLabel: null, mapId: CM.mapId, prevRetired: prev && prev.model && prev.model.retired };
+    const job = loading = { gen: null, timer: null, waitAt: null, reported: -1, reportedLabel: null, mapId: CM.mapId, target: mapId, prevRetired: prev && prev.model && prev.model.retired };
     if (prev && prev.model) prev.model.retired = true;
     if (CM.CarPool) CM.CarPool.onReq = null;
     ui.showLoading(message, isNew ? (message.includes('推演') ? 'pre' : 'new') : 'load', mapId);
