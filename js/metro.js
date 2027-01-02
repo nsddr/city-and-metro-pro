@@ -413,7 +413,7 @@
       else if (lk) {
         const rg = city.regions[city.lockRegion(c)];
         // 市外区域（passOnly，v3.0 玩家建议，如深圳图里的东莞·惠州）：线路可以穿过，只是不能设站；境外区域仍不能建设
-        if (!rg.passOnly && !locked.some(function (l) { return l.name === rg.name; })) locked.push({ x: mx, y: my, name: rg.name, open: city.lockState().year[c] || null, lockNote: rg.lockNote });
+        if (!rg.passOnly && !locked.some(function (l) { return l.name === rg.name; })) locked.push({ x: mx, y: my, name: rg.name, open: rg.linkOpen ? null : (city.lockState().year[c] || null), linkOpen: !!rg.linkOpen, lockNote: rg.lockNote });
       } else if (city.lu[c] === LU.AIRPORT) {
         if (airOk) { airC += ds; if (!airHit) airHit = [mx, my, D.airport.name]; }
         else if (!locked.some(function (l) { return l.open === D.airport.closeYear; })) locked.push({ x: mx, y: my, name: (D.airport.name || '机场') + '（运营中）', open: D.airport.closeYear });

@@ -698,6 +698,18 @@
     if (i >= 0) CM.MAP_ORDER.splice(i, 1);
     CM.MAP_ORDER.splice(CM.MAP_ORDER.indexOf('gz') + 1, 0, 'shsz');
   }
+  // 澳门—珠海紧接上海—苏州；南昌——九江紧接澳门—珠海，四张地图依次排列。
+  const placeAfter = function (id, ref) {
+    if (!MAPS[id]) return;
+    const i = CM.MAP_ORDER.indexOf(id); if (i >= 0) CM.MAP_ORDER.splice(i, 1);
+    const j = MAPS[ref] ? CM.MAP_ORDER.indexOf(ref) : -1;
+    CM.MAP_ORDER.splice(j >= 0 ? j + 1 : CM.MAP_ORDER.length, 0, id);
+  };
+  placeAfter('mz', 'shsz');
+  // 保留独立的南昌与九江地图，紧接在合并的“南昌——九江”之后。
+  placeAfter('ncjj', 'mz');
+  placeAfter('nanchang', 'ncjj');
+  placeAfter('jiujiang', 'nanchang');
   CM.MAP_LIST = CM.MAP_ORDER.slice();
   CM.mapDisplayName = id => MAPS[CM.mapIdOf(id)]?.name || id;
   // ---------------- 地理数据按需载入（v2.7.1 内存） ----------------

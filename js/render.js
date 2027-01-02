@@ -5424,11 +5424,72 @@
         if (!center) continue;
         const r = center.r = U.clamp(5 + z * .09, 6.5, 11);
         const fade = ui?.highlightLine && !lines.has(ui.highlightLine) ? .35 : 1;
+        const MTp = CM.Metro, h0 = rs.heights[i] < 0 ? rs.heights[i] * under * this.underDepth : rs.heights[i];
+        // 换乘站各线站台可能横向错位（st.po）或位于不同高度：按各线自己的站台点投影，
+        // 否则只把换乘符号画在站厅中心时，偏离站厅的线路看起来就像没有经过车站。
+        let spread = !!(s.po && Object.keys(s.po).length);
+        if (!spread) for (const lid of lines) {
+          const bt = MTp.platType(s, lid), tier = MTp.platformTier(C.tiers, s, lid);
+          let bh = CFG.metro.height[bt] + MTp.tierOffset(bt, tier);
+          if (bh < 0) bh *= under * this.underDepth;
+          if (Math.abs(bh - h0) > 1e-4) { spread = true; break; }
+        }
+        let groups = null, single = null;
+        if (spread) {
+          const tmp = this._stTmp || (this._stTmp = { x: 0, y: 0 }), tol = Math.max(2.5, r * .95);
+          groups = [];
+          for (const lid of lines) {
+            const bt = MTp.platType(s, lid), tier = MTp.platformTier(C.tiers, s, lid);
+            let bh = CFG.metro.height[bt] + MTp.tierOffset(bt, tier);
+            if (bh < 0) bh *= under * this.underDepth;
+            const o = s.po?.[lid];
+            this.P(s.x + (o ? o[0] : 0), s.y + (o ? o[1] : 0), bh, tmp);
+            let g = null;
+            for (const q of groups) if (Math.hypot(q.x - tmp.x, q.y - tmp.y) <= tol) { g = q; break; }
+            if (!g) groups.push(g = { x: 0, y: 0, sx: 0, sy: 0, n: 0, lines: [] });
+            g.sx += tmp.x; g.sy += tmp.y; g.n++;
+            g.lines.push(lid);
+            g.x = g.sx / g.n; g.y = g.sy / g.n;
+          }
+          if (groups.length === 1) { single = groups[0]; groups = null; }
+        }
         ctx.globalAlpha = fade * dim;
-        this.paintStationCore(ctx, C, i, s, center, 0, r, this.lineWidthPx(), true, lines, C.serviced[i]);
+        if (!groups) {
+          if (single) { center.x = single.x; center.y = single.y; }
+          this.paintStationCore(ctx, C, i, s, center, 0, r, this.lineWidthPx(), true, lines, C.serviced[i]);
+        } else {
+          // 站台明显分开时，每处站台各画一个车站符号（单线用本线颜色，同点多线才画换乘环），
+          // 并用换乘通道连起来：每条线路都穿过属于自己的车站符号。
+          let mx = 0, my = 0, tw = 0, near = 0, nd = 1e9, minRg = r;
+          for (let k = 0; k < groups.length; k++) {
+            const a = groups[k]; mx += a.x * a.n; my += a.y * a.n; tw += a.n;
+            let gap = 1e9;
+            for (let j = 0; j < groups.length; j++) if (j !== k) gap = Math.min(gap, Math.hypot(a.x - groups[j].x, a.y - groups[j].y));
+            a.gap = gap; a.rg = Math.max(4.5, Math.min(r * .8, gap * .42));
+            if (a.rg < minRg) minRg = a.rg;
+            const d0 = Math.hypot(a.x - center.x, a.y - center.y);
+            if (d0 < nd) { nd = d0; near = k; }
+            hits.push({ id: s.id, x: a.x, y: a.y, ux: 1, uy: 0, half: 0, r: a.rg });
+          }
+          mx /= tw; my /= tw;
+          const prim = groups[near];
+          if (Math.hypot(mx - prim.x, my - prim.y) > 2) {
+            ctx.save(); ctx.lineCap = 'round';
+            ctx.strokeStyle = TH.stFill; ctx.lineWidth = Math.max(3, minRg * .9);
+            ctx.beginPath(); for (const a of groups) if (a !== prim) { ctx.moveTo(prim.x, prim.y); ctx.lineTo(a.x, a.y); } ctx.stroke();
+            ctx.strokeStyle = TH.stInter; ctx.lineWidth = Math.max(1.2, minRg * .28);
+            ctx.beginPath(); for (const a of groups) if (a !== prim) { ctx.moveTo(prim.x, prim.y); ctx.lineTo(a.x, a.y); } ctx.stroke();
+            ctx.restore();
+          }
+          for (const a of groups) {
+            ctx.globalAlpha = fade * dim;
+            this.paintStationCore(ctx, C, i, s, a, 0, a.rg, this.lineWidthPx(), a.lines.length > 1, a.lines, C.serviced[i]);
+          }
+          center.x = prim.x; center.y = prim.y; center.r = prim.rg; center.labelX = mx; center.labelY = my;
+        }
         const tod = this.game.net.stations[s.id]?.tod;
-        if (tod && C.serviced[i]) this.drawTodMark(ctx, center.x, center.y, r, Math.max(2.2, r * .3), tod);
-        if (levels?.length > 1) levelBadge(ctx, center.x + (tod ? -r : r), center.y - r, 12, levels, TH.stInter);
+        if (tod && C.serviced[i]) this.drawTodMark(ctx, center.x, center.y, center.r, Math.max(2.2, center.r * .3), tod);
+        if (levels?.length > 1) levelBadge(ctx, center.x + (tod ? -center.r : center.r), center.y - center.r, 12, levels, TH.stInter);
         continue;
       }
       if (center && j < n) center.platforms = true;

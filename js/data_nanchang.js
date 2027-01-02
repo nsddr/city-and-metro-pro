@@ -23,7 +23,7 @@
   const point = (lon, lat) => [(lon - lon0) * kx, (lat0 - lat) * ky];
   const box = ([w, s, e, n]) => [[w, n], [e, n], [e, s], [w, s]].map(([lon, lat]) => point(lon, lat));
   // 扩图新增片区只认领新增范围：从矩形里挖掉旧图占据的格（旧图左上角平移至 (68, 8)，尺寸 148×152），
-  // 旧存档里每一格的片区归属保持不变，新增范围才划给梅岭、小蓝与进贤。
+  // 新增范围才划给小蓝、军山湖与进贤；梅岭与湾里覆盖整座梅岭（含旧图与新扩范围）。
   const OLD_X0 = 68, OLD_Y0 = 8, OLD_X1 = 68 + 148, OLD_Y1 = 8 + 152;
   const newAreaBox = bounds => {
     const pts = box(bounds);
@@ -82,6 +82,16 @@
     ['梅岭',115.75975,28.78653,6,4],
     ['军山湖',116.30900,28.63120,5,3],
     ['进贤',116.23750,28.37910,85,55],
+    ['庐山',116.04000,29.45100,60,30],
+    ['柴桑',115.90500,29.61300,70,34],
+    ['浔阳',115.99700,29.70800,95,62],
+    ['濂溪',115.98800,29.66900,75,42],
+    ['湖口',116.24700,29.73300,55,30],
+    ['瑞昌',115.67600,29.67700,65,34],
+    ['都昌',116.19900,29.27600,65,21],
+    ['彭泽',116.44000,29.68500,25,9],
+    ['小池',115.99200,29.75300,45,18],
+    ['汇口',116.24500,29.81800,12,5],
   ].map(([name, lon, lat, pop, jobs, kind, open, demand]) => {
     const [x, y] = point(lon, lat);
     return { name, x, y, pop, jobs, kind, open, demand };
@@ -91,25 +101,62 @@
     const { x, y } = byName.get(name);
     return { name, x, y, r: 3.2 };
   };
+  // 片区可给单个矩形，也可给多个矩形（合并后的城区沿用原来的边界，不额外圈入外围镇区）。
+  // 也可直接给格坐标多边形（polys），用于沿江岸线精确划定扬子洲与蒋巷。
+  const regionPolys = (bounds, scope) => {
+    if (bounds && bounds.polys) return bounds.polys;
+    if (Array.isArray(bounds) && bounds.length && Array.isArray(bounds[0]) && Array.isArray(bounds[0][0])) return bounds;   // 直接给多边形环列表
+    const list = Array.isArray(bounds[0]) ? bounds : [bounds];
+    if (scope === 'new') return list.reduce((out, b) => out.concat(newAreaBox(b)), []);
+    return list.map(box);
+  };
+  // 扬子洲镇（赣江北支与中支之间的江心洲，含三联、莘洲等 15 村）与蒋巷镇（赣江中支东岸，
+  // 含蒋巷、白岸、三洞、滁北等村）单独建区；两镇沿赣江河道分界，不并入外围镇区或青山湖。
+  const YANGZIZHOU_POLYS = {
+    polys: [
+      [[138.5,80.5],[134.5,78],[133.5,74],[135,69],[137.5,65.5],[140,62],[144,59.5],[148.5,57],[154,52.5],[159,50.5],[164,50.5],[166,53],[163,57],[159,61],[157,65],[155,69],[153,72.5],[151,76],[147,79],[142,81]],
+      [[158,64.5],[160.5,59],[164,57.5],[166,54.5],[170,53.5],[178,53.5],[186,53.5],[192,53.5],[197,51.5],[200,48.5],[203,45.5],[205.5,44.2],[209,45.5],[212,49],[214,55],[211,60],[205,62.5],[199,64.5],[195,67],[193,69.5],[189,73],[182,75.5],[175,75.5],[166,72.5],[159,68.5]],
+    ],
+  };
   // 片区 pop 是判断提前开放时的全城市人口门槛（非片区自身人口），与其它城市保持同一口径。
   const regions = [
+    // 扬子洲与蒋巷：不放固定开放年份、不按人口提前；与已开放城区连通后自动解锁。
+    ['yangzizhou','扬子洲与蒋巷','res',4100,2010,YANGZIZHOU_POLYS,undefined,true],
     ['honggutan','红谷滩中心与秋水广场','cbd',4100,2010,[115.835,28.665,115.885,28.725]],
     ['changbei','昌北与双港','ind',4100,2010,[115.820,28.700,115.900,28.810]],
-    ['oldcity','东湖、八一广场与老城','cbd',4100,2010,[115.880,28.655,115.930,28.700]],
-    ['xihu','西湖与绳金塔','mix',4100,2010,[115.885,28.630,115.930,28.665]],
-    ['qingshanhu','青山湖与谢家村','mix',4100,2010,[115.925,28.655,115.975,28.720]],
-    ['gaoxin','高新、艾溪湖与瑶湖','ind',4100,2010,[115.970,28.655,116.060,28.740]],
-    ['hongjiaozhou','红角洲与南昌西站','mix',4100,2010,[115.775,28.615,115.845,28.700]],
+    // 城区合并：东湖与西湖合并；青山湖、谢家村并入高新、艾溪湖与瑶湖。
+    // 彭家桥、青山路并入青山湖；昌东（昌东管理处一带）也并入青山湖。
+    ['oldcity','东湖与西湖','cbd',4100,2010,[
+      [115.880,28.655,115.930,28.700],
+      [115.885,28.630,115.930,28.665],
+    ]],
+    ['gaoxin','青山湖、谢家村、高新、艾溪湖与瑶湖','mix',4150,2011,[
+      [115.900,28.700,115.925,28.719],
+      [115.922,28.700,115.975,28.742],
+      [115.925,28.655,115.975,28.720],
+      [115.970,28.655,116.060,28.740],
+      [115.930,28.630,115.975,28.655],
+    ]],
+    ['hongjiaozhou','红角洲与南昌西站','mix',4400,2014,[115.775,28.615,115.845,28.700]],
     ['jiulonghu','九龙湖与生米','newtown',4200,2012,[115.750,28.560,115.805,28.615]],
-    ['nanchangxian','莲塘与南昌县','res',4100,2010,[115.900,28.520,115.990,28.600]],
-    ['donghu_east','罗家与南昌东站','mix',4100,2010,[115.975,28.600,116.060,28.655]],
-    ['airport','昌北机场与经开区北','ind',4100,2010,[115.880,28.810,115.970,28.880]],
-    // 扩图新增片区排在旧片区之后：游戏按先后顺序划片，旧城区边界保持不变，新片区只认领新增范围的格。
-    ['meiling','梅岭与湾里','res',4100,2010,[115.5459,28.600,115.820,28.897],'new'],
+    // 朝阳洲、朝农、东新、八月湖并入南昌县；南昌县 2020 年开放。
+    ['nanchangxian','莲塘与南昌县','res',5000,2020,[
+      [115.820,28.570,115.886,28.665],
+      [115.900,28.520,115.990,28.600],
+    ]],
+    ['donghu_east','罗家与南昌东站','mix',4800,2018,[115.975,28.600,116.060,28.655]],
+    ['airport','昌北机场与经开区北','ind',4900,2019,[115.880,28.810,115.970,28.880]],
+    // 梅岭与湾里覆盖整座梅岭：旧图里的梅岭部分和扩图新增的西侧部分一并划入。
+    ['meiling','梅岭与湾里','res',4100,2010,[115.5459,28.600,115.820,28.897]],
+    // 扩图新增片区排在旧片区之后：小蓝、军山湖与进贤只认领新增范围的格。
     ['xiaolan','小蓝与南昌南站','ind',4100,2010,[115.840,28.3317,116.060,28.600],'new'],
-    ['jinxian','军山湖与进贤','res',4100,2010,[116.060,28.3317,116.488,28.640],'new'],
-  ].map(([id, name, plan, pop, open, bounds, scope]) => ({
-    id, name, plan, pop: pop * 1000, open, poly: scope === 'new' ? newAreaBox(bounds) : box(bounds),
+    // 原「军山湖与进贤」拆成北侧军山湖、南侧进贤两块。
+    ['junshanhu','军山湖','res',4100,2010,[116.060,28.460,116.488,28.640],'new'],
+    ['jinxian','进贤','res',4100,2010,[116.060,28.3317,116.488,28.460],'new'],
+    // 青云谱单独成区：放在已有片区之后，只认领城区夹缝里剩余的地块。
+    ['qingyunpu','青云谱','mix',4100,2010,[115.883,28.600,115.978,28.634]],
+  ].map(([id, name, plan, pop, open, bounds, scope, linkOpen]) => ({
+    id, name, plan, pop: pop * 1000, open, poly: regionPolys(bounds, scope), ...(linkOpen ? { linkOpen: true } : {}),
   }));
   const hubs = sites.filter(s => s.kind);
   // 地标建筑用真实名称与真实位置（OSM 建筑/街区/校园中心）；地铁站名不得直接当作建筑地标。
@@ -166,7 +213,7 @@
     places: geoPlaces.filter(p => p[3] !== 4).concat(sites.map(({ name, x, y }) => [name, x, y, 2])),
     stationPlaces: geoPlaces.concat(sites.filter(s => !s.kind || s.kind !== 'rail').map(({ name, x, y }) => [name, x, y, 2])),
     rural: { pop: 120, jobs: 55 },
-    regions, defaultRegion: { id: 'outer', name: '外围镇区', plan: 'res', open: 2020, pop: 5000000 },
+    regions, defaultRegion: { id: 'outer', name: '外围镇区', plan: 'res', open: 2021, pop: 5150000, noMerge: true },
     centers: sites.map(({ name, x, y, pop, jobs }) => ({ name, x, y, pop: pop * 1000, jobs: jobs * 1000, r: 5 })),
     landmarks: hubs.map(({ name, x, y, kind, open }, i) => {
       const b = realBld[name];
@@ -199,14 +246,14 @@
     eras: [
       { id: 'nanchang-e1', from: 2010, name: '一江两岸起步', tag: '史实',
         summary: '史实：2010 年南昌尚无地铁。赣江把八一广场、老城与红谷滩、秋水广场隔开，青山湖、高新、瑶湖与昌北机场各自形成组团。',
-        grow: { pop: { oldcity: 1.05, honggutan: 1.35, changbei: 1.15, qingshanhu: 1.1, gaoxin: 1.15, xihu: 1.05 }, jobs: { oldcity: 1.2, honggutan: 1.35, gaoxin: 1.2 } },
+        grow: { pop: { oldcity: 1.05, honggutan: 1.35, changbei: 1.15, gaoxin: 1.15 }, jobs: { oldcity: 1.2, honggutan: 1.35, gaoxin: 1.2 } },
         demand: { hw: 1, sh: 1 },
         corridors: [{ a: 'honggutan', b: 'oldcity', f: 1.2 }, { a: 'gaoxin', b: 'oldcity', f: 1.12 }],
         goals: [{ id: 'nanchang-era-g1', type: 'connect', months: 60, reward: 45000, title: '跨过赣江的十字骨架', desc: '从双港经红谷滩、八一广场到瑶湖西，先建一条跨江骨干。',
           anchors: [anchor('双港'), anchor('八一广场'), anchor('奥体中心')] }] },
       { id: 'nanchang-e2', from: 2015, name: '跨江首线', tag: '史实',
         summary: '史实：2015 年 1 号线开通，双港—八一广场—瑶湖西的跨江骨干成形；红谷滩中心与秋水广场加速集聚，昌北、高新继续外扩。',
-        grow: { pop: { honggutan: 1.5, changbei: 1.35, gaoxin: 1.35, qingshanhu: 1.2, jiulonghu: 1.2, oldcity: 0.95 }, jobs: { honggutan: 1.55, gaoxin: 1.45, oldcity: 1 } },
+        grow: { pop: { honggutan: 1.5, changbei: 1.35, gaoxin: 1.3, jiulonghu: 1.2, oldcity: 0.95 }, jobs: { honggutan: 1.55, gaoxin: 1.45, oldcity: 1 } },
         demand: { hw: 1.03, sc: 1.03, sh: 1.03 },
         corridors: [{ a: 'honggutan', b: 'oldcity', f: 1.25 }, { a: 'changbei', b: 'honggutan', f: 1.15 }],
         goals: [{ id: 'nanchang-era-g2', type: 'connect', months: 48, reward: 50000, title: '红谷滩与南昌西站', desc: '红谷滩中心向西南延伸到南昌西站，承接高铁客流。',

@@ -228,7 +228,12 @@
       const popOf = Game.regionPopFn(city);
       for (let k = 0; k < city.regions.length; k++) {
         const rg = city.regions[k];
-        if (city.regionOpen[k] || rg.open == null) continue;
+        if (city.regionOpen[k]) continue;
+        if (rg.linkOpen) {
+          if (city.regionLinkedToOpen(k)) { city.openRegion(k, y, m); this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') }); roads = true; }
+          continue;
+        }
+        if (rg.open == null) continue;
         if (rg.id === 'airport' && D.airport && D.airport.closeYear < 9999 && yr < D.airport.closeYear + ((D.airport.closeM || 8) - 1) / 12) continue;
         const byYear = U.ymIndex(y, m) >= rg.openYm, early = !byYear && rg.pop && U.ymIndex(y, m) >= rg.openYm - 12 * (ef && ef.dev > 0.02 ? 4 : 3) && popOf(rg) >= rg.pop * (ef && ef.dev < -0.03 ? 1.03 : 1);
         if (byYear || early) { city.openRegion(k, y, m); this.logEvent({ tag: byYear ? '史实' : '模拟', title: '新区域开放：' + rg.name, desc: (byYear ? '参考 ' + rg.open + ' 年开放' : '城市人口增长，提前开放（参考 ' + rg.open + ' 年）') + (rg.note ? '。' + rg.note : '') + city.openNote(k) }); roads = true; }
@@ -716,7 +721,16 @@
     const popOf = Game.regionPopFn(city);
     for (let k = 0; k < city.regions.length; k++) {
       const rg = city.regions[k];
-      if (city.regionOpen[k] || rg.open == null) continue;
+      if (city.regionOpen[k]) continue;
+      if (rg.linkOpen) {
+        if (city.regionLinkedToOpen(k)) {
+          city.openRegion(k, y, m); regionOpened = true;
+          this.logEvent({ tag: '模拟', title: '新区域开放：' + rg.name, desc: '与已开放城区连通，自动解锁' + (rg.note ? '。' + rg.note : '') });
+          this.emit('toast', { kind: 'info', text: '新区域开放：' + rg.name + '（与城区连通）' });
+        }
+        continue;
+      }
+      if (rg.open == null) continue;
       if (rg.id === 'airport' && D.airport && D.airport.closeYear < 9999 && yr < D.airport.closeYear + ((D.airport.closeM || 8) - 1) / 12) continue;
       const byYear = U.ymIndex(y, m) >= rg.openYm;
       // 人口提前达到门槛时可提前开放；经济繁荣时提前窗口放宽一年，衰退时门槛略为提高
@@ -1602,12 +1616,17 @@
         const k = g.city.regions.findIndex(function (r) { return r.id === 'airport'; });
         if (k >= 0 && !g.city.regionOpen[k] && g.city.regions[k].open != null && g.city.regions[k].open <= g.clock.y) { g.city.openRegion(k, g.clock.y, g.clock.m); airportOpened = g.city.regions[k]; }
       }
+      let linkOpened = false;
+      for (let k = 0; k < g.city.regions.length; k++) {
+        const rg = g.city.regions[k];
+        if (rg.linkOpen && !g.city.regionOpen[k] && g.city.regionLinkedToOpen(k)) { g.city.openRegion(k, g.clock.y, g.clock.m); linkOpened = true; }
+      }
       // 先设置存档年份，再构建一次需求，避免构造器按开局年完整求一遍后立即丢弃。
       g.econ = CM.Economy.restore(s.econ, g.clock);
       const repairedLedger = g.econ.cur !== s.econ.cur;
       if (s.mapUpgrade?.guangfoSource) g.econ.restoreOpeningGrant(g.clock);
       if (CM.Guangfo) g.econ.restoreCityAccounts(s.econ.cityAccounts, s.mapUpgrade?.guangfoSource);
-      const reuseTraffic = !repairedRail && !repairedPlatforms && !upgrade && !rulesUpgrade && !airportOpened && !s.__mapMigratedFrom && !s.mapUpgrade;
+      const reuseTraffic = !repairedRail && !repairedPlatforms && !upgrade && !rulesUpgrade && !airportOpened && !linkOpened && !s.__mapMigratedFrom && !s.mapUpgrade;
       const warm = reuseTraffic && CM.TrafficCache?.guard && CM.SIM_STAMP && (s.trafficWarm?.stamp === CM.SIM_STAMP || CM.Save?.compatibleTraffic?.(s.trafficWarm?.stamp)) ? s.trafficWarm : null;
       // 建城和上一次交通刷新之间可能已有拆迁，先恢复求解使用的小区输入。
       function* initModel(state) {

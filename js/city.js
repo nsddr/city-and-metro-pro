@@ -55,7 +55,7 @@
     this.regionOpenDate = this.regions.map(function () { return null; });
     for (let k = 0; k < this.regions.length; k++) {
       const rg = this.regions[k];
-      if (rg.openYm <= U.ymIndex(startYear, 1)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [startYear, 1]; }
+      if (!rg.linkOpen && rg.openYm <= U.ymIndex(startYear, 1)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [startYear, 1]; }
     }
     this.lu = new Uint8Array(N);
     this.plan = new Uint8Array(N);
@@ -70,6 +70,11 @@
     this.landmarkOn = new Uint8Array(D.landmarks.length);
     this.terrainYear = startYear;   // 历史海岸线：此年份之后才形成的填海土地仍按水域处理
     this.buildTerrain();
+    // 联通解锁片区：开局若已与已开放城区连通（含 2.5 km 跨江桥隧），随即开放；否则待后续连通时自动解锁。
+    for (let k = 0; k < this.regions.length; k++) {
+      const rg = this.regions[k];
+      if (rg.linkOpen && !this.regionOpen[k] && this.regionLinkedToOpen(k)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [startYear, 1]; }
+    }
     yield;
 
     // 规划用地
@@ -1178,6 +1183,7 @@
     const later = function (c, islet) {
       const k = self.lockRegion(c), rg = R[k];
       if (!(rg.open != null && !rg.lockNote && !rg.empty && !rg.passOnly)) return false;
+      if (rg.linkOpen && !(open && open[k])) return false;   // 联通解锁片区在连通前视同永久锁定，不按飞地/碎块提前放开
       // lockIslands：未开放片区里四面环水的小岛与碎块不提前开放（否则开局就能在江心小岛上建设）。
       return !(D.lockIslands && islet && open && !open[k]);
     };
@@ -1211,7 +1217,7 @@
       if (land[c] < 0.5) continue;
       if (!mask[c]) { state[c] = 1; continue; }
       const r = R[this.lockRegion(c)];
-      if (r.open != null && !r.lockNote && !r.empty && !r.passOnly && !r.scenic) state[c] = 2;
+      if (r.open != null && !r.linkOpen && !r.lockNote && !r.empty && !r.passOnly && !r.scenic) state[c] = 2;
     }
     // 先削掉三面被包围的尖角。每轮同时合并，避免结果受扫描方向影响。
     for (let round = 0; round < 3; round++) {
@@ -1251,7 +1257,7 @@
     const R = this.regions, n = R.length, N = this.N, mask = lk.mask, open = lk._open, rk = lk._rk;
     const year = new Uint16Array(N), ym = new Int32Array(N), sim = open.slice();
     for (const Y of lk._ys) {
-      for (let k = 0; k < n; k++) if (!sim[k] && R[k].openYm <= Y) sim[k] = 1;
+      for (let k = 0; k < n; k++) if (!sim[k] && !R[k].linkOpen && R[k].openYm <= Y) sim[k] = 1;
       const m = this.lockMaskFor(sim);
       for (let c = 0; c < N; c++) if (mask[c] && !ym[c] && !m[c]) { year[c] = Math.floor(Y / 12); ym[c] = Y; }
       yield;
@@ -1291,7 +1297,7 @@
     const R = this.regions, n = R.length, N = this.N, open = new Uint8Array(n);
     for (let k = 0; k < n; k++) open[k] = this.regionOpen[k] || (u && R[k].open != null && !R[k].lockNote && !R[k].scenic) ? 1 : 0;
     const mask = this.lockMaskFor(open);
-    const ys = Array.from(new Set(R.filter((rg, k) => !open[k] && Number.isFinite(rg.openYm)).map(rg => rg.openYm))).sort((a, b) => a - b);
+    const ys = Array.from(new Set(R.filter((rg, k) => !open[k] && !rg.linkOpen && Number.isFinite(rg.openYm)).map(rg => rg.openYm))).sort((a, b) => a - b);
     // 各区域的未开放部分：格数、可建设格数、标注点（离未开放部分质心最近的格）
     const info = R.map(function () { return { n: 0, b: 0, sx: 0, sy: 0, years: null, x: null, y: null, year: 0, bd: Infinity }; });
     const W = this.W, LF = this.landFrac, rk = new Uint8Array(N);
@@ -1328,6 +1334,30 @@
     this.warmLockYears(out);
     return out;
   };
+  // 联通解锁（linkOpen）：目标片区与任一已开放片区通过陆地相邻，或跨过不超过 LOCK_BRIDGE 格水面（2.5 km 江面，含桥隧）相连时返回 true。
+  City.prototype.regionLinkedToOpen = function (k) {
+    const W = this.W, H = this.H, N = this.N, LF = this.landFrac, reg = this.region, open = this.regionOpen;
+    const q = [], d = new Uint8Array(N), seen = new Uint8Array(N);
+    const pushWater = function (c, dist) { if (LF[c] >= 0.5 || seen[c] || dist > LOCK_BRIDGE) return; seen[c] = 1; d[c] = dist; q.push(c); };
+    for (let c = 0; c < N; c++) {
+      if (LF[c] < 0.5 || reg[c] === k || !open[reg[c]]) continue;
+      const x = c % W, y = (c / W) | 0;
+      if (x > 0) { const n = c - 1; if (LF[n] >= 0.5) { if (reg[n] === k) return true; } else pushWater(n, 1); }
+      if (x < W - 1) { const n = c + 1; if (LF[n] >= 0.5) { if (reg[n] === k) return true; } else pushWater(n, 1); }
+      if (y > 0) { const n = c - W; if (LF[n] >= 0.5) { if (reg[n] === k) return true; } else pushWater(n, 1); }
+      if (y < H - 1) { const n = c + W; if (LF[n] >= 0.5) { if (reg[n] === k) return true; } else pushWater(n, 1); }
+    }
+    for (let h = 0; h < q.length; h++) {
+      const c = q[h], dist = d[c]; if (dist >= LOCK_BRIDGE) continue;
+      const x = c % W, y = (c / W) | 0;
+      const visit = function (n) { if (LF[n] >= 0.5) { if (reg[n] === k) return true; } else pushWater(n, dist + 1); return false; };
+      if (x > 0 && visit(c - 1)) return true;
+      if (x < W - 1 && visit(c + 1)) return true;
+      if (y > 0 && visit(c - W)) return true;
+      if (y < H - 1 && visit(c + W)) return true;
+    }
+    return false;
+  };
   // 旧存档兼容（v2.2）：区域开放年份调整、区域拆分或可建设范围改为按格计算后，旧存档里已有的车站与进行中任务的锚点
   // 不会落在未开放区域——所在区域随之开放，所在的连片保持可以建设。只处理落在不能建设的格上的车站与锚点
   // （规划用地、交通枢纽上的车站本就可以建设，重新载入不提前开放其区域）。任务锚点只在旧存档（没有 lockRule 标记）
@@ -1359,6 +1389,7 @@
   City.prototype.cellLocked = function (c) { return c >= 0 && this.lockState().mask[c] === 1; };
   City.prototype.lockText = function (c) {
     const lk = this.lockState(), y = lk.year[c], k = this.lockRegion(c), rg = this.regions[k];
+    if (rg.linkOpen && !this.regionOpen[k]) return '与已开放城区连通后自动解锁';
     if (this.regionOpen[k]) return y ? '尚未与已开放城区连成一片，参考 ' + y + ' 年连通' : '尚未与已开放城区连成一片';
     return y ? '参考 ' + y + ' 年开放' : (rg.lockNote || '不开放');
   };
@@ -1372,6 +1403,7 @@
   // 区域状态（界面文字）：整片可以建设 / 部分可以建设 / 尚未开放；未开放但被城区包围的规划用地可以建设，开发按参考年份
   City.prototype.regionLockText = function (k) {
     const f = this.lockState().info[k], rg = this.regions[k];
+    if (rg.linkOpen && !this.regionOpen[k]) return '尚未解锁（与已开放城区连通后自动解锁）';
     if (!f.n) return this.regionOpen[k] || rg.open == null ? '已开放' : '可以建设（规划用地，参考 ' + rg.open + ' 年起开发）';
     // 已开放、但与连片城区隔开（不能建设的部分只因尚未连通）
     if (this.regionOpen[k]) {
@@ -2797,7 +2829,7 @@ City.prototype.growMonth = function (ctx) {
     this.regionOpen = new Uint8Array(this.regions.length); this.regionOpenDate = this.regions.map(function () { return null; });
     for (let k = 0; k < this.regions.length; k++) {
       if (ro[k] !== undefined) { this.regionOpen[k] = ro[k] ? 1 : 0; this.regionOpenDate[k] = rd[k] || null; }
-      else { const rg = this.regions[k]; if (rg.openYm <= restoredYm && (rg.id !== 'airport' || !D.airport)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [rg.open, rg.openMonth || 1]; } }
+      else { const rg = this.regions[k]; if (!rg.linkOpen && rg.openYm <= restoredYm && (rg.id !== 'airport' || !D.airport)) { this.regionOpen[k] = 1; this.regionOpenDate[k] = [rg.open, rg.openMonth || 1]; } }
       // 同一网页版格网内的展示修订；不接受独立版扩图数据，也不平移玩家线网。
       const rg = this.regions[k];
       if (D.displayRevision && (s.displayRevision || 1) < D.displayRevision && ((CM.mapId === 'hz' && rg.id === 'jianqiao') || (!D.airport && rg.id === 'airport')) && rg.open != null && rg.open <= year && !this.regionOpen[k]) {
